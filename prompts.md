@@ -62,9 +62,26 @@ y base de datos), el repositorio es público, todos los datos deben ser sintéti
 de salud no debe salir del navegador ni guardarse en el servidor.
 ```
 
-**Prompt 2:**
+**Prompt 2:** principios del proyecto (entrada de `/speckit-constitution`, después del primer borrador)
 
-**Prompt 3:**
+```
+Nuestra conversación será en español pero la aplicación estará en inglés. Olvidé otra
+funcionalidad: me gustaría que pudiese hacerse una auditoría leyendo solo los nombres de
+propiedades y mostrar riesgos de compliance. La plataforma será un VPS de Hostinger y tendremos
+que crear una app en HubSpot.
+```
+
+Correcciones humanas: la IA generó la constitución v1.0.0 a partir del contexto del repositorio. Se corrigió el idioma (interfaz del producto en inglés, documentación en español), se añadió la auditoría de propiedades como cuarta funcionalidad y se fijaron la plataforma (VPS de Hostinger) y la integración (app de HubSpot propia). La IA convirtió la auditoría en una regla de privacidad: el servidor solo lee metadatos de propiedades, nunca valores (constitución v1.1.0). La IA propuso además que CareCue no certifica el cumplimiento; queda pendiente de validar.
+
+Enmienda v1.1.1 (aclaración): la regla "el texto que escriben los usuarios nunca se guarda" impedía guardar la configuración que escriben las administradoras (notas, mensajes, playbooks). Se acotó a lo que se escribe en los registros de HubSpot y se añadió que la configuración de CareCue sí se guarda, sin información de salud, y que el sitio web la analiza en el navegador y avisa antes de guardar si la detecta. El mismo cambio se aplicó en `CLAUDE.md`.
+
+**Prompt 3:** alcance de los playbooks (respuesta a la pregunta de `/speckit-specify`)
+
+```
+Duplicar los workflows es un feature futura.
+```
+
+Correcciones humanas: la especificación dejó abierta una sola pregunta, si "replicar un playbook en otra cuenta" significaba crear el workflow en HubSpot o usar una guía documentada. Se decidió que en el MVP el playbook es una guía con comprobación de propiedades faltantes (FR-023, FR-025) y que la duplicación automática queda fuera de alcance.
 
 ---
 
@@ -72,7 +89,13 @@ de salud no debe salir del navegador ni guardarse en el servidor.
 
 ### **2.1. Diagrama de arquitectura:**
 
-**Prompt 1:**
+**Prompt 1:** plan técnico (`/speckit-plan`, sin texto adicional; parte de la spec, la constitución v1.1.0 y las decisiones previas: VPS de Hostinger, app de HubSpot, interfaz en inglés)
+
+```
+/speckit-plan
+```
+
+La IA lanzó un subagente para verificar en la documentación de HubSpot cinco puntos que condicionan la arquitectura (OAuth de usuarios no administradores, metadatos del token, campo `superAdmin`, campo `dataSensitivity` de las propiedades y tipo de app). Resultado y criterio aplicado: el inicio de sesión del personal no super admin con OAuth no está confirmado por HubSpot, así que el plan lo trata como riesgo con una prueba técnica como primera tarea y un plan B (enlace por correo). También se corrigió una suposición inicial de la IA sobre los permisos: HubSpot pide scopes de objetos (`crm.objects.*.read`) para leer esquemas, por lo que se añadió un cliente de HubSpot con lista cerrada de endpoints para cumplir el principio de privacidad.
 
 **Prompt 2:**
 
@@ -142,7 +165,30 @@ de salud no debe salir del navegador ni guardarse en el servidor.
 
 ### 5. Historias de Usuario
 
-**Prompt 1:**
+**Prompt 1:** nueva historia de usuario sobre la especificación ya escrita
+
+```
+Me faltó algo: un lugar donde liste las violaciones de compliance en la app, con el nivel, y que le
+dé un grade.
+```
+
+Correcciones humanas: la petición se añadió como historia 3 (P3), y las notas de proceso y los playbooks bajaron a P4 y P5; el MVP queda en 5 funcionalidades, el máximo que permite la constitución. La IA propuso los detalles que la petición no fijaba: las violaciones salen de los hallazgos de auditoría y de los avisos ignorados (sin texto ni usuario), la calificación va de 0 a 100 con letra de A a F (alta resta 15, media 5, baja 1) y la vista vive en el panel de administración. Se validaron en `/speckit-clarify`.
+
+**Prompt 2:** acceso y roles (respuestas a `/speckit-clarify`)
+
+```
+La extensión debe tener un sitio web donde es necesario hacer login con los accesos de HubSpot y
+allí podré ver a qué cuentas tengo acceso (como somos partners podrían ser varias). Lo que lo define
+es que estas tengan la app conectada. Si no está conectada, la página donde hago login me debe decir
+que, para poder ver las cuentas, deben tener la aplicación instalada, y darme el enlace. Como la
+aplicación es contextual, si cambio a otra cuenta de HubSpot que tiene la aplicación, me mostrará lo
+de esa cuenta.
+
+La condición es ser superadmin de la cuenta, pero entonces en el sitio web debería tener la opción
+de invitar personas a la extensión.
+```
+
+Correcciones humanas: la IA había propuesto un código de instalación por cuenta, sin inicio de sesión del personal. Se cambió por inicio de sesión con el usuario de HubSpot, cuentas visibles solo si tienen la app instalada, administración reservada a los super admins de cada cuenta e invitaciones al personal desde el sitio web (FR-005 a FR-007d). En la misma sesión se aceptaron las recomendaciones de la IA sobre la calificación (100 menos 15/5/1, letras A a F), el nivel de los avisos ignorados (medio con 1 o 2 en 30 días, alto con 3 o más) y la primera auditoría automática al instalar la app.
 
 **Prompt 2:**
 
@@ -152,7 +198,14 @@ de salud no debe salir del navegador ni guardarse en el servidor.
 
 ### 6. Tickets de Trabajo
 
-**Prompt 1:**
+**Prompt 1:** análisis de consistencia antes de implementar (`/speckit-analyze`) y aplicación de las correcciones
+
+```
+/speckit-analyze
+HAZLO
+```
+
+Correcciones humanas: el análisis encontró dos problemas críticos. El primero: la constitución v1.1.1 exige avisar antes de guardar configuración con información de salud, pero ningún requisito ni tarea lo cubría. El segundo: las páginas del sitio web, el worker y el popup de la extensión no tenían tests previos, y el principio IV obliga a escribirlos primero. Se aprobó aplicar todas las correcciones. Se añadieron FR-033 (componente `PhiGuard` en el sitio web) y FR-007e (detección de desinstalación), se acotaron FR-001, FR-002 y SC-001 al texto escrito en registros de HubSpot, y se sumaron 14 tareas (T115–T128) con tests del sitio web y de la extensión. El recálculo del rol al cambiar de cuenta y la medición de la vista de cumplimiento con 500 violaciones quedaron dentro de tareas existentes.
 
 **Prompt 2:**
 
