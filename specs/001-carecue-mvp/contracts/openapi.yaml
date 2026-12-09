@@ -243,9 +243,11 @@ paths:
               schema: { $ref: '#/components/schemas/ComplianceView' }
               example:
                 grade: { score: 74, letter: C, openHigh: 1, openMedium: 2, openLow: 1, computedAt: '2026-12-08T15:00:00Z' }
-                previousGrade: { score: 59, letter: F, openHigh: 2, openMedium: 3, openLow: 1, computedAt: '2026-12-01T15:00:00Z' }
-                trend: []
-                lastAudit: { id: 6f1c1c3e-2a4b-4c55-9a1e-0c3f5b0f9a11, status: completed }
+                previousGrade: { score: 54, letter: F, openHigh: 2, openMedium: 3, openLow: 1, computedAt: '2026-12-01T15:00:00Z' }
+                trend:
+                  - { score: 54, letter: F, openHigh: 2, openMedium: 3, openLow: 1, computedAt: '2026-12-01T15:00:00Z' }
+                  - { score: 74, letter: C, openHigh: 1, openMedium: 2, openLow: 1, computedAt: '2026-12-08T15:00:00Z' }
+                lastAudit: { id: 6f1c1c3e-2a4b-4c55-9a1e-0c3f5b0f9a11, trigger: manual, status: completed, createdAt: '2026-12-08T14:58:00Z' }
                 gradingNote: 'Score starts at 100: -15 per open high, -5 per medium, -1 per low. Guidance only; it does not certify HIPAA compliance.'
                 violations:
                   - id: 0b8f1f6a-3a43-4d0e-9d0e-6c5c2f3e1b22
@@ -727,9 +729,18 @@ components:
       required: [grade, trend, violations, gradingNote]
       properties:
         grade: { oneOf: [{ $ref: '#/components/schemas/Grade' }, { type: 'null' }] }
-        previousGrade: { oneOf: [{ $ref: '#/components/schemas/Grade' }, { type: 'null' }] }
-        trend: { type: array, items: { $ref: '#/components/schemas/Grade' } }
-        lastAudit: { $ref: '#/components/schemas/Audit' }
+        previousGrade:
+          description: >-
+            Grade computed when the previous completed audit finished (the one before the latest
+            completed audit). Null until there are two completed audits.
+          oneOf: [{ $ref: '#/components/schemas/Grade' }, { type: 'null' }]
+        trend:
+          description: Every grade snapshot (audit, status change and 30-day window), oldest first.
+          type: array
+          items: { $ref: '#/components/schemas/Grade' }
+        lastAudit:
+          description: Most recent audit in any status (queued, running, completed or failed); absent if none.
+          $ref: '#/components/schemas/Audit'
         gradingNote: { type: string }
         violations: { type: array, items: { $ref: '#/components/schemas/Violation' } }
     Pipeline:
@@ -777,6 +788,13 @@ components:
         stageId: { type: string }
         message: { type: string, maxLength: 280 }
         active: { type: boolean }
+      oneOf:
+        - properties: { conditionType: { const: property_has_value } }
+          required: [conditionProperty]
+        - properties: { conditionType: { const: property_equals } }
+          required: [conditionProperty, conditionValue]
+        - properties: { conditionType: { const: stage_is } }
+          required: [pipelineId, stageId]
     FieldLock:
       allOf:
         - $ref: '#/components/schemas/FieldLockInput'
@@ -854,3 +872,7 @@ components:
         objectType: { $ref: '#/components/schemas/ObjectType' }
         propertyName: { type: string, maxLength: 100, pattern: '^[a-z0-9_]+$' }
         occurredAt: { type: string, format: date-time }
+      if:
+        properties: { type: { enum: [warning_shown, warning_ignored_saved, lock_shown] } }
+      then:
+        required: [propertyName]

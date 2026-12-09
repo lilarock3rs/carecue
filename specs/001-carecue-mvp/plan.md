@@ -49,7 +49,7 @@ interfaz en inglés; respetar límites de la API de HubSpot (reintentos con espe
 instancia de API.
 
 **Scale/Scope**: MVP de curso: hasta 25 cuentas conectadas (límite de la app sin publicar), decenas de
-usuarios, 5 funcionalidades.
+usuarios, 3 funcionalidades imprescindibles (US1–US3) y 2 deseables (US4–US5).
 
 ## Constitution Check
 
@@ -62,7 +62,7 @@ usuarios, 5 funcionalidades.
 | II. Datos sintéticos y sin secretos | PASS | PASS | Semilla con cuentas ficticias 90000001/90000002; `.env.example` vacío; tokens cifrados en BD. |
 | III. Desarrollo guiado por especificaciones | PASS | PASS | Plan trazado a FR/SC; las tareas saldrán de `/speckit-tasks`. |
 | IV. Tests primero | PASS | PASS | Estrategia R15: contrato por endpoint, E2E por flujo principal de la extensión y del sitio web (Playwright con HubSpot simulado), tests de componentes por página, tests de privacidad. Cada tarea de implementación tiene su test previo en `tasks.md`. |
-| V. Alcance de MVP | PASS | PASS | 5 funcionalidades (máximo permitido); sin colas externas ni programador (R11, R12). |
+| V. Alcance de MVP | PASS | PASS | 3 funcionalidades imprescindibles (US1–US3) y 2 deseables (US4–US5), dentro del máximo de 5; sin colas externas ni programador (R11, R12). |
 | Restricción: app de HubSpot propia, permisos mínimos | PASS | PASS | Scopes de R7; sin scopes sensibles ni de escritura. |
 | Restricción: endpoints autenticados salvo los declarados | PASS | PASS | Públicos: `/health`, `/auth/hubspot/start`, `/auth/hubspot/callback` (`security: []`). |
 | Restricción: VPS de Hostinger + GitHub Actions | PASS | PASS | R14. |

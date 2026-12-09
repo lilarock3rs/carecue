@@ -134,7 +134,7 @@ texto (quickstart escenario 2).
 - [ ] T047 [P] [US1] Create the synthetic corpus `packages/phi-detector/tests/corpus/positive.json` and `negative.json` (at least 100 English texts each: diagnoses and conditions, medications, medical record numbers, insurance/member IDs, SSN, dates of birth with clinical context; negatives with similar words in non-clinical use)
 - [ ] T048 [P] [US1] Write the failing test `packages/phi-detector/tests/detector.test.ts`: recall ≥ 90 % on positives and false positive rate < 10 % on negatives (SC-002); input truncated to 5,000 characters
 - [ ] T049 [P] [US1] Write the failing contract test `apps/api/tests/contract/classifications.test.ts` for `GET/PUT/DELETE /api/accounts/{portalId}/classifications...` (super admin only; `status` `protected | unprotected | misclassified`; `warningMessage` max 280); a change is reflected in `GET /api/extension/config/{portalId}` with a new `version`
-- [ ] T050 [P] [US1] Write the failing contract test `apps/api/tests/contract/extension-events.test.ts`: `POST /api/extension/events` accepts valid batches (1 to 100 events), rejects any extra field with 422 (`additionalProperties: false`), rejects `propertyName` not matching `^[a-z0-9_]+$`, and stored rows have no user, session, text or value columns
+- [ ] T050 [P] [US1] Write the failing contract test `apps/api/tests/contract/extension-events.test.ts`: `POST /api/extension/events` accepts valid batches (1 to 100 events), rejects any extra field with 422 (`additionalProperties: false`), rejects `propertyName` not matching `^[a-z0-9_]+$`, rejects `warning_shown`, `warning_ignored_saved` and `lock_shown` events without `propertyName`, and stored rows have no user, session, text or value columns
 - [ ] T051 [P] [US1] Write the failing Playwright test `apps/extension/tests/e2e/privacy.spec.ts`: type synthetic PHI texts into unprotected fields, record every outgoing request of the extension and page, assert none contains any typed text (SC-001)
 - [ ] T052 [P] [US1] Write the failing Playwright test `apps/extension/tests/e2e/warnings.spec.ts`: icon and tooltip on `unprotected`/`misclassified` fields, inline warning within 1 s after typing stops (SC-003), no warning on `protected` fields, dismissing does not block saving (FR-011), missing field on the page does not break it
 - [ ] T122 [P] [US1] Write the failing component test `apps/web/tests/unit/phi-guard.test.tsx` (FR-033): typing synthetic PHI into a guarded field and pressing Save shows the warning before any request is sent; "Edit text" keeps the form open; "Save anyway" sends it; text without PHI saves directly; the analysis makes no network call
@@ -204,14 +204,14 @@ calificación coinciden con las reglas (quickstart escenario 4).
 - [ ] T078 [P] [US3] Write the failing table test `packages/compliance-core/tests/grade.test.ts`: `score = max(0, 100 − 15·high − 5·medium − 1·low)` over open violations only; letters A ≥ 90, B ≥ 80, C ≥ 70, D ≥ 60, F < 60; boundary cases 90/89/80/79/70/69/60/59/0 (SC-009)
 - [ ] T079 [P] [US3] Write the failing integration test `apps/api/tests/integration/violations.test.ts`: each finding opens a violation with the same level; a later audit that no longer detects it resolves it; a re-detected resolved violation opens a new one; accept requires a justification of at least 10 characters, stops counting and stays listed; reopen counts again; every transition inserts a `grade_snapshot`
 - [ ] T080 [P] [US3] Write the failing integration test `apps/api/tests/integration/ignored-window.test.ts` with a fake clock: 1–2 `warning_ignored_saved` events in 30 days on a property → medium; 3 or more → high; no events in 30 days → resolved; `usage_event` rows older than 90 days are deleted; changes insert a grade with `reason = window`
-- [ ] T081 [P] [US3] Write the failing contract test `apps/api/tests/contract/compliance.test.ts` for `GET /api/accounts/{portalId}/compliance` (filters `level`, `source`, `objectType`, `status`; `grade` null before the first completed audit; `gradingNote` present), `POST .../violations/{id}/accept`, `POST .../violations/{id}/reopen`; the view answers in < 1 s with 500 seeded violations
+- [ ] T081 [P] [US3] Write the failing contract test `apps/api/tests/contract/compliance.test.ts` for `GET /api/accounts/{portalId}/compliance` (filters `level`, `source`, `objectType`, `status`; `grade` null before the first completed audit; `gradingNote` present), `POST .../violations/{id}/accept`, `POST .../violations/{id}/reopen`; the view answers in < 1 s with 500 seeded violations; `previousGrade` is the grade at the end of the previous completed audit (null with fewer than two), `trend` lists every snapshot oldest first, and `lastAudit` is the latest audit in any status
 - [ ] T126 [P] [US3] Write the failing Playwright test `apps/web/tests/e2e/compliance.spec.ts` and component tests `apps/web/tests/unit/compliance.test.tsx`: grade card and trend, violations sorted by level with filters, accept requires a justification (PhiGuard on it), reopen, "How the grade works" panel, states no audit / running / failed with "Run audit", and "100 (A)" when nothing is open
 
 ### Implementation for User Story 3
 
-- [ ] T082 [US3] Add `violation` (`source` `audit | ignored_warning`; `level`; `status` `open | resolved | accepted`; `occurrences_30d`; `accepted_justification` required when `accepted`; partial unique `(portal_id, source, rule_code, object_type, property_name)` where `status <> 'resolved'`) and `grade_snapshot` (`score` 0–100; `letter` `A | B | C | D | F`; open counts; `reason` `audit | status_change | window`) to `apps/api/prisma/schema.prisma` with a migration
+- [ ] T082 [US3] Add `violation` (`source` `audit | ignored_warning`; `level`; `status` `open | resolved | accepted`; `occurrences_30d`; `accepted_justification` required when `accepted`; partial unique `(portal_id, source, rule_code, object_type, property_name)` where `status <> 'resolved'`) and `grade_snapshot` (`score` 0–100; `letter` `A | B | C | D | F`; open counts; `reason` `audit | status_change | window`; `audit_id` FK required when `reason = audit`) to `apps/api/prisma/schema.prisma` with a migration
 - [ ] T083 [P] [US3] Implement the grade calculation in `packages/compliance-core/src/grade.ts` so T078 passes
-- [ ] T084 [US3] Implement the grade service in `apps/api/src/compliance/grade.service.ts` (insert a snapshot on every audit completion and status change)
+- [ ] T084 [US3] Implement the grade service in `apps/api/src/compliance/grade.service.ts` (insert a snapshot on every audit completion, with its `audit_id`, and on every status change)
 - [ ] T085 [US3] Implement audit-to-violation sync in `apps/api/src/compliance/sync-audit.ts` and call it when an audit completes in `apps/api/src/audits/run-audit.ts`, so T079 passes
 - [ ] T086 [US3] Implement the 30-day reconciliation and 90-day event cleanup in `apps/api/src/compliance/reconcile-window.ts`, called after `POST /api/extension/events` and before serving the compliance view, so T080 passes
 - [ ] T087 [US3] Implement compliance routes in `apps/api/src/compliance/routes.ts` (view with current and previous grade, trend, last audit, filtered violations, `gradingNote` with the formula and the guidance-only notice; accept; reopen) so T081 passes
@@ -231,7 +231,7 @@ nota y desbloquear el campo al cumplir la condición sin recargar (quickstart es
 
 ### Tests for User Story 4 ⚠️
 
-- [ ] T089 [P] [US4] Write the failing contract test `apps/api/tests/contract/guidance.test.ts` for notes and locks CRUD and `GET /api/accounts/{portalId}/pipelines/{objectType}` (`title` max 120, `body` max 2,000 limited Markdown without HTML, lock `message` max 280, `conditionValue` max 200; required fields per `conditionType`: `property_has_value` → `conditionProperty`, `property_equals` → `conditionProperty` and `conditionValue`, `stage_is` → `pipelineId` and `stageId`); changes to notes and locks are reflected in `GET /api/extension/config/{portalId}` with a new `version`, and inactive or invalid ones are excluded
+- [ ] T089 [P] [US4] Write the failing contract test `apps/api/tests/contract/guidance.test.ts` for notes and locks CRUD and `GET /api/accounts/{portalId}/pipelines/{objectType}` (`title` max 120, `body` max 2,000 limited Markdown without HTML, lock `message` max 280, `conditionValue` max 200; required fields per `conditionType` enforced by the `oneOf` variants of `FieldLockInput`: `property_has_value` → `conditionProperty`, `property_equals` → `conditionProperty` and `conditionValue`, `stage_is` → `pipelineId` and `stageId`); changes to notes and locks are reflected in `GET /api/extension/config/{portalId}` with a new `version`, and inactive or invalid ones are excluded
 - [ ] T090 [P] [US4] Write the failing unit tests `apps/extension/tests/unit/guidance.test.ts`: most specific note wins (stage > pipeline > object); lock conditions evaluated from values read in the page and never sent anywhere; invalid locks ignored
 - [ ] T091 [P] [US4] Write the failing integration test `apps/api/tests/integration/lock-health.test.ts`: when an audit no longer finds the locked property or the condition property, the lock becomes `health = invalid` and is excluded from the extension config
 - [ ] T092 [P] [US4] Write the failing Playwright test `apps/extension/tests/e2e/notes-locks.spec.ts`: note shown and collapsible on the deal fixture; locked field not editable with the missing action shown; unlocks without reload when the condition is met; `note_shown` and `lock_shown` events carry no values
@@ -349,16 +349,17 @@ Task: "T060 PHI warning in apps/extension/src/ui/phi-warning.ts"
 
 ## Implementation Strategy
 
-### MVP First (User Story 1 Only)
+### Primer incremento (US1)
+
+El MVP son las 5 historias. El primer incremento operativo es US1:
 
 1. Fase 1 (Setup) y fase 2 (Foundational), empezando por el spike T012.
 2. Fase 3 (US1).
 3. **Parar y validar** con el escenario 2 del quickstart.
-4. Desplegar y hacer demo si está listo.
 
 ### Incremental Delivery (ramas de entrega del curso)
 
-1. `feature/entrega-1-lmam`: Setup + Foundational + US1 (MVP).
-2. `feature/entrega-2-lmam`: + US2 (auditoría) + US3 (violaciones y calificación).
-3. `final-project-lmam`: + US4 + US5 + Polish (despliegue en el VPS de Hostinger).
-4. Si falta tiempo, US5 es la primera en recortarse (spec, US5).
+1. `feature/entrega-1-lmam`: documentación técnica, sin código (spec, plan, tareas, `readme.md` y `prompts.md`).
+2. `feature/entrega-2-lmam`: Setup + Foundational + US1 operativa de extremo a extremo (mínimo del curso); US2 y US3 si da el tiempo.
+3. `final-project-lmam`: US1–US3 al 100 % (imprescindibles) y Polish (tests completos y despliegue en el VPS de Hostinger); US4 y US5 (deseables) si da el tiempo.
+4. Si falta tiempo, se recorta primero US5 y después US4 (spec, Clarifications).

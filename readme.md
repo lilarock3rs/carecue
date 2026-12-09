@@ -23,52 +23,51 @@ CareCue
 
 ### **0.3. Descripción breve del proyecto:**
 
-CareCue es una extensión de Chrome con panel de administración que añade guía de HIPAA y de procesos dentro de HubSpot para organizaciones de salud. Avisa cuando alguien escribe información de salud en campos no protegidos, audita las propiedades de la cuenta para detectar riesgos de cumplimiento, lista las violaciones con su nivel y le da una calificación a la cuenta, guía al personal con notas y bloqueos según la pantalla y guarda playbooks reutilizables. Lo que se escribe en los registros de HubSpot se analiza solo en el navegador y nunca llega al servidor; la configuración que escriben los super admins se revisa antes de guardar para que no contenga información de salud. La interfaz del producto está en inglés.
+CareCue es una extensión de Chrome con panel de administración que añade guía de HIPAA y de procesos dentro de HubSpot para organizaciones de salud. Avisa cuando alguien escribe información de salud en campos no protegidos, audita las propiedades de la cuenta para detectar riesgos de cumplimiento, lista las violaciones con su nivel y le da una calificación a la cuenta, guía al personal con notas y bloqueos según la pantalla y guarda playbooks reutilizables. Lo que se escribe en los registros de HubSpot se analiza solo en el navegador y nunca llega al servidor; la configuración que escriben los super admins (mensajes, notas, playbooks) sí se guarda, y antes de guardarla el sitio web avisa si parece contener información de salud; el aviso es orientativo y se puede guardar igualmente. La interfaz del producto está en inglés.
 
 ### **0.4. URL del proyecto:**
 
 Pendiente: el despliegue en el VPS de Hostinger está previsto para la entrega final (`final-project-lmam`, tareas T107–T109). La extensión se instalará sin publicar (modo desarrollador).
 
-> Puede ser pública o privada, en cuyo caso deberás compartir los accesos de manera segura. Puedes enviarlos a [alvaro@lidr.co](mailto:alvaro@lidr.co) usando algún servicio como [onetimesecret](https://onetimesecret.com/).
-
 ### 0.5. URL o archivo comprimido del repositorio
 
 https://github.com/lilarock3rs/carecue (público)
-
-> Puedes tenerlo alojado en público o en privado, en cuyo caso deberás compartir los accesos de manera segura. Puedes enviarlos a [alvaro@lidr.co](mailto:alvaro@lidr.co) usando algún servicio como [onetimesecret](https://onetimesecret.com/). También puedes compartir por correo un archivo zip con el contenido
 
 
 ---
 
 ## 1. Descripción general del producto
 
-> Describe en detalle los siguientes aspectos del producto:
-
 ### **1.1. Objetivo:**
 
-> Propósito del producto. Qué valor aporta, qué soluciona, y para quién.
-
 Las organizaciones de salud que usan HubSpot tienen dos problemas: el personal registra información de salud en campos que no están protegidos (o en campos marcados por error como no sensibles), y muchas personas se pierden en HubSpot, lo que frena la adopción. CareCue es para la consultora de HubSpot que configura esas cuentas y para el personal que trabaja en ellas cada día. Aporta avisos en el momento en que se comete el error, un diagnóstico de riesgos de la cuenta sin tocar datos de pacientes e instrucciones de proceso en la pantalla donde se necesitan. CareCue orienta; no certifica el cumplimiento de HIPAA.
+
+**Qué introduce cada usuario y qué le devuelve el sistema:**
+
+| Usuario | Qué introduce | Qué le devuelve CareCue |
+| --- | --- | --- |
+| Personal de la organización (usuario invitado) | Trabaja con normalidad en los registros de HubSpot: escribe en los campos, cambia de etapa. | Iconos en los campos de riesgo; un aviso en línea, antes de guardar, si lo que escribe parece información de salud; notas de proceso según la pantalla; campos bloqueados que indican qué falta. |
+| Consultora (super admin de la cuenta) | Inicia sesión con HubSpot, lanza auditorías, clasifica propiedades, escribe notas, bloqueos y playbooks, e invita al personal. | Un informe de riesgos de las propiedades (alto, medio, bajo); las violaciones de cumplimiento con una calificación de A a F y su tendencia; la lista de propiedades que faltan para replicar un playbook en otra cuenta. |
+
+**Flujo principal del MVP:** la consultora instala la app en una cuenta → CareCue audita las propiedades (solo metadatos) → la consultora convierte los hallazgos en reglas de aviso → el personal, en HubSpot, ve los iconos y recibe el aviso al escribir información de salud en un campo no protegido → los avisos ignorados y los hallazgos se reflejan en la vista de cumplimiento y en la calificación. Este flujo cubre la extensión, el sitio web, la API y la base de datos.
 
 Fuente: [`specs/001-carecue-mvp/spec.md`](specs/001-carecue-mvp/spec.md).
 
 ### **1.2. Características y funcionalidades principales:**
 
-> Enumera y describe las características y funcionalidades específicas que tiene el producto para satisfacer las necesidades identificadas.
+1. **Avisos sobre campos sensibles (P1, imprescindible).** En las vistas de contactos, empresas, negocios y tickets, la extensión marca con un icono los campos no protegidos o mal clasificados y avisa, antes de guardar, si el texto escrito parece información de salud (diagnósticos, medicamentos, números de historia clínica o de seguro, fechas de nacimiento con contexto clínico). El análisis ocurre solo en el navegador y el aviso no impide guardar.
+2. **Auditoría de propiedades (P2, imprescindible).** La consultora lanza una auditoría de una cuenta conectada. CareCue lee solo la definición de las propiedades (nombre, etiqueta, tipo, grupo, objeto y marca de sensible), nunca valores, y genera un informe con riesgos alto, medio y bajo, su explicación y su recomendación. Cada hallazgo se convierte en regla de aviso con una acción, y se guarda el historial de auditorías.
+3. **Panel de violaciones y calificación (P3, imprescindible).** Por cada cuenta, una vista lista las violaciones de cumplimiento con su nivel (alto, medio, bajo), origen, propiedad, fecha y recomendación, y muestra una calificación de A a F con puntuación de 0 a 100 y su tendencia. Las violaciones salen de los hallazgos de auditoría y de los avisos de información de salud ignorados antes de guardar, contados por propiedad y sin el texto ni el usuario. La consultora puede aceptar un riesgo con justificación; las violaciones se resuelven solas cuando una nueva auditoría ya no las detecta.
+4. **Notas de proceso y bloqueo de campos (P4, deseable).** La consultora asocia notas a un objeto, pipeline o etapa, y bloquea campos hasta que otros campos tengan valor o el registro llegue a una etapa. La extensión evalúa las condiciones en el navegador y explica qué falta.
+5. **Librería de playbooks (P5, deseable).** La consultora guarda la definición de workflows (objetivo, disparador, pasos, propiedades, etiquetas y notas de cumplimiento), los busca y prepara su réplica en otra cuenta: CareCue muestra la guía y las propiedades que faltan. La duplicación automática de workflows queda como funcionalidad futura.
 
-1. **Avisos sobre campos sensibles (P1).** En las vistas de contactos, empresas, negocios y tickets, la extensión marca con un icono los campos no protegidos o mal clasificados y avisa, antes de guardar, si el texto escrito parece información de salud (diagnósticos, medicamentos, números de historia clínica o de seguro, fechas de nacimiento con contexto clínico). El análisis ocurre solo en el navegador y el aviso no impide guardar.
-2. **Auditoría de propiedades (P2).** La consultora lanza una auditoría de una cuenta conectada. CareCue lee solo la definición de las propiedades (nombre, etiqueta, tipo, grupo, objeto y marca de sensible), nunca valores, y genera un informe con riesgos alto, medio y bajo, su explicación y su recomendación. Cada hallazgo se convierte en regla de aviso con una acción, y se guarda el historial de auditorías.
-3. **Panel de violaciones y calificación (P3).** Por cada cuenta, una vista lista las violaciones de cumplimiento con su nivel (alto, medio, bajo), origen, propiedad, fecha y recomendación, y muestra una calificación de A a F con puntuación de 0 a 100 y su tendencia. Las violaciones salen de los hallazgos de auditoría y de los avisos de información de salud ignorados antes de guardar, contados por propiedad y sin el texto ni el usuario. La consultora puede aceptar un riesgo con justificación; las violaciones se resuelven solas cuando una nueva auditoría ya no las detecta.
-4. **Notas de proceso y bloqueo de campos (P4).** La consultora asocia notas a un objeto, pipeline o etapa, y bloquea campos hasta que otros campos tengan valor o el registro llegue a una etapa. La extensión evalúa las condiciones en el navegador y explica qué falta.
-5. **Librería de playbooks (P5).** La consultora guarda la definición de workflows (objetivo, disparador, pasos, propiedades, etiquetas y notas de cumplimiento), los busca y prepara su réplica en otra cuenta: CareCue muestra la guía y las propiedades que faltan. La duplicación automática de workflows queda como funcionalidad futura.
+**Alcance del MVP:** las funcionalidades 1 a 3 son imprescindibles y forman el flujo principal; la 4 y la 5 son deseables y se implementan si da el tiempo.
 
-**Acceso.** Se inicia sesión en el sitio web de CareCue con el usuario de HubSpot. Se ven las cuentas a las que el usuario tiene acceso y que tienen instalada la app de CareCue; si no hay ninguna, el sitio explica que hay que instalar la app y da el enlace. Los super admins de cada cuenta administran CareCue e invitan al personal a usar la extensión. La extensión es contextual: al cambiar de cuenta de HubSpot, aplica la configuración de la nueva cuenta. Al instalar la app se ejecuta una primera auditoría automática; si se desinstala, la cuenta deja de aparecer como máximo 10 minutos después.
+**Acceso.** Se inicia sesión en el sitio web de CareCue con el usuario de HubSpot (para el personal invitado, este inicio de sesión depende de la prueba técnica T012; si HubSpot lo bloquea, se usa el plan B ya previsto: un enlace de acceso de un solo uso por correo, ver `research.md` R8). Se ven las cuentas a las que el usuario tiene acceso y que tienen instalada la app de CareCue; si no hay ninguna, el sitio explica que hay que instalar la app y da el enlace. Los super admins de cada cuenta administran CareCue e invitan al personal a usar la extensión. La extensión es contextual: al cambiar de cuenta de HubSpot, aplica la configuración de la nueva cuenta. Al instalar la app se ejecuta una primera auditoría automática; si se desinstala, la cuenta deja de aparecer en la primera petición del sitio o de la extensión que llegue después de vencer la comprobación de instalación (cada 10 minutos).
 
-**Configuración sin información de salud.** Lo que escriben los super admins en CareCue (mensajes de aviso, notas, bloqueos, playbooks y justificaciones) sí se guarda en el servidor. Antes de guardar, el sitio web lo analiza en el navegador con el mismo detector que la extensión y avisa si parece información de salud.
+**Configuración escrita por los super admins.** Lo que escriben los super admins en CareCue (mensajes de aviso, notas, bloqueos, playbooks y justificaciones) sí se guarda en el servidor. Antes de guardar, el sitio web lo analiza en el navegador con el mismo detector que la extensión y avisa si parece información de salud.
 
 ### **1.3. Diseño y experiencia de usuario:**
-
-> Proporciona imágenes y/o videotutorial mostrando la experiencia del usuario desde que aterriza en la aplicación, pasando por todas las funcionalidades principales.
 
 Pendiente de implementación: las capturas y el video, siempre con datos sintéticos, se añadirán con la tarea T112. Recorrido previsto:
 
@@ -82,7 +81,6 @@ Pendiente de implementación: las capturas y el video, siempre con datos sintét
 El detalle de cada flujo está en [`specs/001-carecue-mvp/quickstart.md`](specs/001-carecue-mvp/quickstart.md).
 
 ### **1.4. Instrucciones de instalación:**
-> Documenta de manera precisa las instrucciones para instalar y poner en marcha el proyecto en local (librerías, backend, frontend, servidor, base de datos, migraciones y semillas de datos, etc.)
 
 Instrucciones previstas a partir de [`quickstart.md`](specs/001-carecue-mvp/quickstart.md); se validarán al terminar la implementación (T111, T112).
 
@@ -108,7 +106,6 @@ pnpm dev                                               # API :8080, web :5173, e
 ## 2. Arquitectura del Sistema
 
 ### **2.1. Diagrama de arquitectura:**
-> Usa el formato que consideres más adecuado para representar los componentes principales de la aplicación y las tecnologías utilizadas. Explica si sigue algún patrón predefinido, justifica por qué se ha elegido esta arquitectura, y destaca los beneficios principales que aportan al proyecto y justifican su uso, así como sacrificios o déficits que implica.
 
 ```mermaid
 flowchart LR
@@ -133,16 +130,27 @@ flowchart LR
     API --> SMTP
 ```
 
-**Patrón**: cliente-servidor con un monolito modular en la API (módulos por dominio: auth, audits, compliance, guidance, invitations, playbooks, extension) y lógica de negocio pura en paquetes compartidos. El análisis de lo que escribe el usuario ocurre en el navegador (privacidad por diseño): el servidor solo recibe metadatos.
+**Patrón**: cliente-servidor con un monolito modular en la API (módulos por dominio: auth, audits, compliance, guidance, invitations, playbooks, extension) y lógica de negocio pura en paquetes compartidos. El análisis de lo que se escribe en los registros de HubSpot ocurre en el navegador (privacidad por diseño): de esos registros, el servidor solo recibe metadatos (tipo de objeto, nombre de la propiedad, tipo de evento). Además recibe la configuración que escriben los super admins y los datos de acceso.
 
 **Por qué**: es la arquitectura más simple que cumple la constitución: un solo lenguaje (TypeScript), una sola instancia de API en el VPS, sin colas externas (la tabla `audit` hace de cola). **Beneficios**: privacidad verificable con tests, despliegue sencillo y reutilización de esquemas entre extensión, web y API. **Sacrificios**: una única instancia no escala horizontalmente sin cambios; la extensión depende del DOM de HubSpot, que puede cambiar (se aísla en un módulo con tests); el inicio de sesión del personal no administrador depende de un comportamiento de HubSpot no documentado (spike inicial y plan B, ver `research.md` R8).
 
 
 ### **2.2. Descripción de componentes principales:**
 
-> Describe los componentes más importantes, incluyendo la tecnología utilizada
-
 Diseño previsto en `plan.md`; la implementación empieza en la entrega 2.
+
+**Stack tecnológico:**
+
+| Capa | Tecnología | Motivo principal |
+| --- | --- | --- |
+| Lenguaje | TypeScript 5 en todo el monorepo (pnpm workspaces) | Un solo lenguaje y esquemas compartidos entre extensión, sitio web y API. |
+| Extensión | Chrome Manifest V3 con WXT | Actúa dentro de HubSpot y analiza el texto en el navegador. |
+| Sitio web | React 19, Vite, React Router, TanStack Query | SPA simple para el panel de administración. |
+| API | Node.js 22, Fastify 5, Zod, pino, Nodemailer | API ligera con validación por esquemas y logs con redacción. |
+| Base de datos | PostgreSQL 16 con Prisma 6 | Relacional, con migraciones; la tabla `audit` hace de cola. |
+| Integración | App de HubSpot propia (OAuth, scopes de solo lectura) | Instalación por cuenta e inicio de sesión con HubSpot. |
+| Pruebas | Vitest, Testing Library, MSW, Playwright | Unitarias, contrato, integración y E2E con la extensión cargada. |
+| Infraestructura | Docker Compose (Caddy, API, PostgreSQL) en un VPS de Hostinger; GitHub Actions | Despliegue sencillo y CI en cada push. |
 
 - **Extensión de Chrome** (`apps/extension`, WXT, Manifest V3): detecta la cuenta y el registro por la URL de HubSpot, marca campos de riesgo, avisa de información de salud con `phi-detector`, muestra notas y aplica bloqueos. Envía solo eventos anónimos.
 - **Sitio web / panel de administración** (`apps/web`, React 19 + Vite, TanStack Query): inicio de sesión con HubSpot, cuentas, clasificaciones, auditorías, vista de cumplimiento con calificación, notas, bloqueos, invitaciones y playbooks. Interfaz en inglés.
@@ -152,8 +160,6 @@ Diseño previsto en `plan.md`; la implementación empieza en la entrega 2.
 - **App de HubSpot** (`infra/hubspot-app`, plataforma de proyectos, OAuth): instalación en varias cuentas y permisos mínimos de lectura de esquemas.
 
 ### **2.3. Descripción de alto nivel del proyecto y estructura de ficheros**
-
-> Representa la estructura del proyecto y explica brevemente el propósito de las carpetas principales, así como si obedece a algún patrón o arquitectura específica.
 
 ```text
 apps/
@@ -173,8 +179,6 @@ Monorepo con pnpm workspaces. Cada app corresponde a un componente de la constit
 
 ### **2.4. Infraestructura y despliegue**
 
-> Detalla la infraestructura del proyecto, incluyendo un diagrama en el formato que creas conveniente, y explica el proceso de despliegue que se sigue
-
 Diseño previsto (tareas pendientes de implementar):
 
 ```mermaid
@@ -189,13 +193,11 @@ VPS de Hostinger con Docker Compose y tres servicios: `caddy` (TLS automático, 
 
 ### **2.5. Seguridad**
 
-> Enumera y describe las prácticas de seguridad principales que se han implementado en el proyecto, añadiendo ejemplos si procede
-
 Diseño previsto (tareas pendientes de implementar):
 
 - **Privacidad por diseño**: el texto escrito en registros de HubSpot y los valores de registros se analizan solo en el navegador; `POST /extension/events` tiene un esquema cerrado (sin usuario, texto ni valores) y rechaza campos extra.
 - **Configuración revisada antes de guardar**: el componente `PhiGuard` del sitio web analiza en el navegador el texto libre que escriben los super admins y avisa si parece información de salud.
-- **Cuentas desinstaladas**: la API comprueba la instalación de cada cuenta como máximo cada 10 minutos y deja de servir su configuración si HubSpot rechaza el token.
+- **Cuentas desinstaladas**: cuando llega una petición para una cuenta cuya última comprobación tiene más de 10 minutos, la API vuelve a comprobar con HubSpot que la app sigue instalada y, si no, deja de servir su configuración.
 - **Cliente de HubSpot con lista cerrada de endpoints**: la API solo puede llamar a propiedades, pipelines, usuarios y tokens; un test falla si se intenta leer registros.
 - **Permisos mínimos**: la app pide scopes de lectura de esquemas y `settings.users.read`; ninguno sensible ni de escritura.
 - **Autenticación y autorización**: inicio de sesión con OAuth de HubSpot; cookie de sesión `httpOnly`, `Secure`, `SameSite=Lax`; token de extensión aleatorio, guardado como hash y revocable; cada petición comprueba rol (super admin o invitado) y que la cuenta tenga la app instalada.
@@ -204,8 +206,6 @@ Diseño previsto (tareas pendientes de implementar):
 - **Datos sintéticos**: semillas, fixtures y capturas sin datos reales.
 
 ### **2.6. Tests**
-
-> Describe brevemente algunos de los tests realizados
 
 Estrategia planificada (se completará con ejemplos reales durante la implementación):
 
@@ -221,8 +221,6 @@ Estrategia planificada (se completará con ejemplos reales durante la implementa
 ## 3. Modelo de Datos
 
 ### **3.1. Diagrama del modelo de datos:**
-
-> Recomendamos usar mermaid para el modelo de datos, y utilizar todos los parámetros que permite la sintaxis para dar el máximo detalle, por ejemplo las claves primarias y foráneas.
 
 ```mermaid
 erDiagram
@@ -240,7 +238,7 @@ erDiagram
     audit ||--o{ property_snapshot : "captura"
     audit ||--o{ finding : "produce"
     finding |o--o| property_classification : "se convierte en"
-    finding |o--o| violation : "abre"
+    finding }o--o| violation : "se reconcilia por clave de negocio"
 
     hubspot_account {
         bigint portal_id PK
@@ -353,6 +351,7 @@ erDiagram
         int open_medium
         int open_low
         text reason "audit | status_change | window"
+        uuid audit_id FK "solo si reason = audit"
         timestamptz computed_at
     }
     usage_event {
@@ -407,8 +406,6 @@ erDiagram
 
 ### **3.2. Descripción de entidades principales:**
 
-> Recuerda incluir el máximo detalle de cada entidad, como el nombre y tipo de cada atributo, descripción breve si procede, claves primarias y foráneas, relaciones y tipo de relación, restricciones (unique, not null…), etc.
-
 | Entidad | Descripción | Claves y restricciones principales |
 |---|---|---|
 | `hubspot_account` | Cuenta de HubSpot con la app instalada; guarda los tokens cifrados. | PK `portal_id`; `status` installed/uninstalled. |
@@ -419,8 +416,8 @@ erDiagram
 | `property_snapshot` | Definición de una propiedad leída en una auditoría (sin valores). | FK `audit_id`. |
 | `finding` | Riesgo detectado: regla, nivel, explicación, recomendación. | FK `audit_id`; `level` high/medium/low. |
 | `property_classification` | Estado de riesgo de una propiedad y el mensaje que ve el usuario. | Único `(portal_id, object_type, property_name)`. |
-| `violation` | Violación abierta, resuelta o aceptada (origen auditoría o aviso ignorado). | Única abierta por `(portal_id, source, rule_code, object_type, property_name)`; justificación obligatoria al aceptar. |
-| `grade_snapshot` | Calificación: `100 − 15·altas − 5·medias − 1·bajas`, letra A–F. | FK `portal_id`; la última es la vigente. |
+| `violation` | Violación abierta, resuelta o aceptada (origen auditoría o aviso ignorado). | Única por `(portal_id, source, rule_code, object_type, property_name)` mientras `status <> 'resolved'` (abierta o aceptada); justificación obligatoria al aceptar. |
+| `grade_snapshot` | Calificación: `100 − 15·altas − 5·medias − 1·bajas`, letra A–F. | FK `portal_id`; FK `audit_id` cuando `reason = audit`; la última es la vigente. |
 | `usage_event` | Evento anónimo de la extensión. | Sin usuario, texto ni valores; se borra a los 90 días. |
 | `process_note` / `field_lock` | Notas por contexto y bloqueos con condición. | FK `portal_id`; `field_lock.health` valid/invalid. |
 | `playbook` | Definición reutilizable de un workflow de la consultora. | FK `owner_id`; `tags` con índice GIN. |
@@ -430,8 +427,6 @@ Detalle de atributos, tipos y transiciones en [`specs/001-carecue-mvp/data-model
 ---
 
 ## 4. Especificación de la API
-
-> Si tu backend se comunica a través de API, describe los endpoints principales (máximo 3) en formato OpenAPI. Opcionalmente puedes añadir un ejemplo de petición y de respuesta para mayor claridad
 
 Contrato completo: [`specs/001-carecue-mvp/contracts/openapi.yaml`](specs/001-carecue-mvp/contracts/openapi.yaml). Los tres endpoints principales:
 
@@ -455,6 +450,8 @@ paths:
         - { in: path, name: portalId, required: true, schema: { type: integer, format: int64 } }
         - { in: query, name: level, schema: { enum: [high, medium, low] } }
         - { in: query, name: source, schema: { enum: [audit, ignored_warning] } }
+        - { in: query, name: objectType, schema: { enum: [contacts, companies, deals, tickets] } }
+        - { in: query, name: status, schema: { enum: [open, resolved, accepted] } }
       responses:
         '200': { description: Compliance view, content: { application/json: { schema: { $ref: '#/components/schemas/ComplianceView' } } } }
 
@@ -468,11 +465,12 @@ paths:
             schema:
               type: object
               additionalProperties: false
-              required: [portalId, events]
+              required: [portalId, events]   # requestBody required: true
               properties:
                 portalId: { type: integer, format: int64 }
                 events:
                   type: array
+                  minItems: 1
                   maxItems: 100
                   items:
                     type: object
@@ -481,8 +479,10 @@ paths:
                     properties:
                       type: { enum: [warning_shown, warning_ignored_saved, note_shown, lock_shown] }
                       objectType: { enum: [contacts, companies, deals, tickets] }
-                      propertyName: { type: string, pattern: '^[a-z0-9_]+$' }
+                      propertyName: { type: string, maxLength: 100, pattern: '^[a-z0-9_]+$' }
                       occurredAt: { type: string, format: date-time }
+                    if: { properties: { type: { enum: [warning_shown, warning_ignored_saved, lock_shown] } } }
+                    then: { required: [propertyName] }   # FR-028 groups by property
       responses:
         '202': { description: Accepted }
         '422': { description: Extra or invalid fields }
@@ -494,6 +494,7 @@ Ejemplo, `GET /api/accounts/90000001/compliance`:
 {
   "grade": { "score": 74, "letter": "C", "openHigh": 1, "openMedium": 2, "openLow": 1, "computedAt": "2026-12-08T15:00:00Z" },
   "previousGrade": { "score": 54, "letter": "F", "openHigh": 2, "openMedium": 3, "openLow": 1, "computedAt": "2026-12-01T15:00:00Z" },
+  "lastAudit": { "id": "6f1c1c3e-2a4b-4c55-9a1e-0c3f5b0f9a11", "trigger": "manual", "status": "completed", "createdAt": "2026-12-08T14:58:00Z" },
   "trend": [
     { "score": 54, "letter": "F", "openHigh": 2, "openMedium": 3, "openLow": 1, "computedAt": "2026-12-01T15:00:00Z" },
     { "score": 74, "letter": "C", "openHigh": 1, "openMedium": 2, "openLow": 1, "computedAt": "2026-12-08T15:00:00Z" }
@@ -508,8 +509,6 @@ Ejemplo, `GET /api/accounts/90000001/compliance`:
 ---
 
 ## 5. Historias de Usuario
-
-> Documenta 3 de las historias de usuario principales utilizadas durante el desarrollo, teniendo en cuenta las buenas prácticas de producto al respecto.
 
 **Historia de Usuario 1: avisos sobre campos sensibles (P1)**
 
@@ -541,8 +540,6 @@ Criterios de aceptación:
 ---
 
 ## 6. Tickets de Trabajo
-
-> Documenta 3 de los tickets de trabajo principales del desarrollo, uno de backend, uno de frontend, y uno de bases de datos. Da todo el detalle requerido para desarrollar la tarea de inicio a fin teniendo en cuenta las buenas prácticas al respecto. 
 
 Fuente: [`specs/001-carecue-mvp/tasks.md`](specs/001-carecue-mvp/tasks.md) (128 tareas, test primero).
 
@@ -577,8 +574,6 @@ Fuente: [`specs/001-carecue-mvp/tasks.md`](specs/001-carecue-mvp/tasks.md) (128 
 
 ## 7. Pull Requests
 
-> Documenta 3 de las Pull Requests realizadas durante la ejecución del proyecto
-
 Este proyecto se entrega por ramas (`feature/entrega-1-lmam`, `feature/entrega-2-lmam` y `final-project-lmam`) junto con el formulario del curso, sin pull requests. En su lugar se documentan las ramas de entrega y sus cambios principales.
 
 **Entrega 1: `feature/entrega-1-lmam`** (especificación y diseño)
@@ -589,7 +584,7 @@ Este proyecto se entrega por ramas (`feature/entrega-1-lmam`, `feature/entrega-2
 - 128 tareas con test primero, revisadas con tres pasadas de `/speckit-analyze` hasta 0 problemas críticos.
 - `readme.md` y `prompts.md` completados a partir de esos artefactos.
 
-**Entrega 2: `feature/entrega-2-lmam`** (pendiente): Setup, Foundational, US1 (avisos), US2 (auditoría) y US3 (violaciones y calificación).
+**Entrega 2: `feature/entrega-2-lmam`** (pendiente): Setup, Foundational y US1 (avisos) operativa de extremo a extremo, que es el mínimo que pide el curso; US2 (auditoría) y US3 (violaciones y calificación) si da el tiempo.
 
-**Entrega final: `final-project-lmam`** (pendiente): US4 (notas y bloqueos), US5 (playbooks), despliegue en el VPS de Hostinger, capturas y video.
+**Entrega final: `final-project-lmam`** (pendiente): US1–US3 al 100 % (imprescindibles), suite de tests completa (unitarios, integración y E2E), despliegue en el VPS de Hostinger, capturas y video. US4 (notas y bloqueos) y US5 (playbooks) son deseables y se añaden si da el tiempo.
 

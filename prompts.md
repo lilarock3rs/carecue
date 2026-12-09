@@ -1,27 +1,34 @@
-> Detalla en esta sección los prompts principales utilizados durante la creación del proyecto, que justifiquen el uso de asistentes de código en todas las fases del ciclo de vida del desarrollo. Esperamos un máximo de 3 por sección, principalmente los de creación inicial o  los de corrección o adición de funcionalidades que consideres más relevantes.
-Puedes añadir adicionalmente la conversación completa como link o archivo adjunto si así lo consideras
+# Prompts.md: registro del uso de IA en CareCue
 
 ## Flujo de trabajo con IA
 
 Proyecto desarrollado con **desarrollo guiado por especificaciones** usando [Spec Kit](https://github.com/github/spec-kit) sobre Claude Code. Cada fase deja un artefacto versionado en `specs/` y el `readme.md` se completa a partir de esos artefactos.
 
-| Fase del ciclo de vida | Comando o herramienta | Artefacto |
-| --- | --- | --- |
-| Análisis | `/speckit-constitution`, `/speckit-specify`, `/speckit-clarify` | `.specify/memory/constitution.md`, `specs/<feature>/spec.md` |
-| Diseño | `/speckit-plan`, `/speckit-checklist` | `plan.md`, `research.md`, `data-model.md`, `contracts/`, `quickstart.md` |
-| Planificación | `/speckit-tasks`, `/speckit-analyze` | `tasks.md` (tickets de backend, frontend y base de datos) |
-| Implementación | `/speckit-implement` + skill de desarrollo guiado por tests | Código en `apps/` y `packages/` |
-| Pruebas | Vitest, Playwright, skill de verificación antes de dar algo por terminado | Suites unitarias, de integración y E2E |
-| Despliegue | GitHub Actions + VPS de Hostinger (Docker Compose) | Workflows de CI/CD |
-| Mantenimiento | `/speckit-converge`, revisión de código con subagentes, `CLAUDE.md` | Tareas pendientes y reglas del proyecto |
+| Fase del ciclo de vida | Comando o herramienta | Artefacto | Estado |
+| --- | --- | --- | --- |
+| Análisis | `/speckit-constitution`, `/speckit-specify`, `/speckit-clarify` | `.specify/memory/constitution.md`, `specs/<feature>/spec.md` | Realizado (secciones 1 y 5) |
+| Diseño | `/speckit-plan`, `/speckit-checklist` | `plan.md`, `research.md`, `data-model.md`, `contracts/`, `quickstart.md` | Realizado (secciones 2.1 a 4) |
+| Planificación | `/speckit-tasks`, `/speckit-analyze` | `tasks.md` (tickets de backend, frontend y base de datos) | Realizado (sección 6) |
+| Implementación | `/speckit-implement` + skill de desarrollo guiado por tests | Código en `apps/` y `packages/` | Previsto (entregas 2 y final) |
+| Pruebas | Diseño con IA: `/speckit-plan` (estrategia R15) y `/speckit-analyze` (detectó tests que faltaban); ejecución prevista con Vitest y Playwright | `research.md` R15 y las tareas de test de `tasks.md` | Diseño realizado con IA: la estrategia y los casos de prueba de cada tarea, más los huecos que corrigió el análisis (sección 2.6). Ejecución prevista |
+| Despliegue | GitHub Actions + VPS de Hostinger (Docker Compose) | Workflows de CI/CD | Previsto (entrega final) |
+| Mantenimiento (documental) | Claude Code sobre `.specify/memory/constitution.md` y `CLAUDE.md`; previsto: `/speckit-converge` y revisión de código con subagentes | Constitución v1.1.1 y reglas del proyecto | Realizado: la regla de privacidad impedía guardar la configuración de las administradoras; se enmendó la constitución (v1.1.1) y `CLAUDE.md`, y la decisión humana fue permitir esa configuración sin información de salud (sección 1). En el código, previsto |
 
-**Herramientas:** Claude Code (CLI), Spec Kit, GitHub CLI.
+**Herramientas:** Claude Code (CLI), Spec Kit, GitHub CLI y Codex CLI (OpenAI, versión 0.169; la sesión no registra el modelo) como revisor independiente de la documentación antes de cada entrega.
 
-**Modelos:** Claude Opus 5.5 para especificación, arquitectura y revisión (razonamiento); Claude Sonnet 5.5 para la implementación repetitiva.
+**Modelos:** Claude Opus 5.5 para especificación, arquitectura y revisión (razonamiento); Claude Sonnet 5.5 previsto para la implementación repetitiva.
 
 **Contexto avanzado:** `CLAUDE.md` con las reglas del proyecto; la constitución de Spec Kit; skills de Spec Kit y de proceso (brainstorming, desarrollo guiado por tests, planificación, revisión de código); subagentes para tareas independientes en paralelo y para revisiones sin sesgo.
 
 **Criterio humano:** se documenta en cada sección, junto al prompt que lo motivó.
+
+**Prompts clave del proyecto (resumen):**
+
+1. Requerimientos iniciales para `/speckit-specify`: definen el problema y las restricciones de privacidad (sección 1, prompt 1).
+2. Principios del proyecto con `/speckit-constitution`: añaden la auditoría y fijan la plataforma (sección 1, prompt 2).
+3. Acceso y roles en `/speckit-clarify`: inicio de sesión con HubSpot, super admins e invitaciones (sección 5, prompt 2).
+4. Plan técnico con `/speckit-plan`: arquitectura, verificación de la API de HubSpot con un subagente y el riesgo del inicio de sesión (sección 2.1).
+5. Análisis de consistencia con `/speckit-analyze` en tres pasadas, más la revisión con Codex: llevaron de 2 problemas críticos a 0 antes de programar (secciones 6 y 7).
 
 ---
 
@@ -216,3 +223,14 @@ recuerda pasarlo por codex
 ```
 
 Correcciones humanas: la entrega del curso es una rama sin pull request, así que la sección 7 del `readme.md` documenta las ramas de entrega y sus cambios. Antes del commit, los cambios se revisaron con Codex (OpenAI) como segunda opinión, independiente de Claude. Codex detectó, entre otros, una promesa de privacidad más amplia que el requisito, dos plazos distintos para detectar la desinstalación, un ejemplo de la API que no cumplía su esquema y un conteo erróneo de requisitos (40, no 39). Todo se corrigió antes de la entrega.
+
+**Prompt 2:** revisión contra la rúbrica oficial de la entrega 1
+
+```
+Completemos la entrega 1 que es la documentacion y luego procedemos con implement
+[se pegaron las reglas del proyecto final de AI4Devs: entregas, Prompts.md, ramas y criterios de feedback]
+```
+
+Correcciones humanas: con la rúbrica oficial, Claude añadió la tabla de qué introduce cada usuario y qué le devuelve CareCue, el flujo principal del MVP, el stack tecnológico y el resumen de prompts clave. Después pidió a Codex que evaluara la entrega con esa rúbrica. Codex le puso amarillo por seis motivos: una promesa de privacidad más fuerte que FR-033, un plan de ramas que situaba código en la entrega 1, fases de IA sin estado, un ejemplo del contrato con la calificación mal calculada, la regla de unicidad de violaciones redactada distinta y textos guía de la plantilla. Se corrigieron todos. La entrega 2 queda como Setup, Foundational y US1 de extremo a extremo, el mínimo que pide el curso.
+
+En una segunda revisión con la misma rúbrica, Codex volvió a poner amarillo. Esta vez encontró detalles técnicos: el evento de aviso ignorado no exigía la propiedad, el contrato de bloqueos no validaba los campos según el tipo de condición, `previousGrade` era ambiguo y el plazo de desinstalación prometía más de lo que garantiza el diseño. Además propuso cerrar el alcance. Se corrigieron los detalles técnicos y la autora decidió el alcance: US1–US3 son imprescindibles y forman el flujo principal; US4 y US5 pasan a deseables.

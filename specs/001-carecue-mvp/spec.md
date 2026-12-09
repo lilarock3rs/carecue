@@ -38,6 +38,10 @@ aplicación estará en inglés."
   misma propiedad; alta con 3 o más.
 - Q: ¿Cuándo se ejecutan las auditorías de una cuenta? → A: A mano desde el sitio web, y además una
   primera auditoría automática al instalar la app en la cuenta.
+- Q: ¿Qué funcionalidades son imprescindibles para el MVP? → A: US1 (avisos), US2 (auditoría) y US3
+  (violaciones y calificación) son imprescindibles (must-have) y forman el flujo principal. US4 (notas
+  y bloqueos) y US5 (playbooks) son deseables (should-have): están especificadas y planificadas, pero
+  se implementan solo si da el tiempo y no se exigen operativas en la entrega final.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -152,7 +156,7 @@ según las reglas de cálculo.
 
 ---
 
-### User Story 4 - Notas de proceso según la pantalla y bloqueo de campos (Priority: P4)
+### User Story 4 - Notas de proceso según la pantalla y bloqueo de campos (Priority: P4, deseable)
 
 La consultora define notas de proceso asociadas a una pantalla o contexto de HubSpot (por ejemplo,
 la vista de un negocio en una etapa concreta del pipeline). Cuando un usuario llega a esa pantalla,
@@ -180,7 +184,7 @@ condición.
 
 ---
 
-### User Story 5 - Librería de playbooks reutilizables (Priority: P5)
+### User Story 5 - Librería de playbooks reutilizables (Priority: P5, deseable)
 
 La consultora guarda en una librería playbooks: la descripción de un workflow de HubSpot (objetivo,
 disparador, pasos y propiedades que usa) con etiquetas y notas de cumplimiento. Puede buscarlos,
@@ -287,10 +291,11 @@ HubSpot.
 - **FR-007b**: Solo los super admins de una cuenta de HubSpot MUST poder administrar CareCue en esa
   cuenta (reglas, auditorías, violaciones, notas, bloqueos, playbooks e invitaciones). CareCue MUST
   comprobar el rol de super admin con HubSpot al iniciar sesión y al cambiar de cuenta.
-- **FR-007e**: CareCue MUST detectar que la app se desinstaló de una cuenta como máximo 10 minutos
-  después, al atender una petición del sitio web o de la extensión que use esa cuenta, o en cuanto
-  HubSpot rechace cualquier llamada con su token; desde ese momento MUST dejar de mostrarla y de
-  servir su configuración.
+- **FR-007e**: CareCue MUST comprobar con HubSpot que la app sigue instalada en una cuenta cuando
+  atiende una petición del sitio web o de la extensión para esa cuenta y la última comprobación tiene
+  más de 10 minutos, y también cuando HubSpot rechace cualquier llamada con su token. Si la app se
+  desinstaló, desde ese momento MUST dejar de mostrar la cuenta y de servir su configuración. La
+  extensión pide su configuración cada 5 minutos mientras la cuenta está abierta.
 - **FR-007c**: Un super admin MUST poder invitar personas a usar la extensión en su cuenta por correo
   electrónico, ver las invitaciones pendientes y aceptadas, y revocar el acceso. La invitación se
   acepta al iniciar sesión con un usuario de HubSpot con ese correo y con acceso a la cuenta.

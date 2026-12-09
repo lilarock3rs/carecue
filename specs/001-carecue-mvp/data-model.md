@@ -25,7 +25,7 @@ erDiagram
     audit ||--o{ property_snapshot : "captura"
     audit ||--o{ finding : "produce"
     finding |o--o| property_classification : "se convierte en"
-    finding |o--o| violation : "abre"
+    finding }o--o| violation : "se reconcilia por clave de negocio"
 
     hubspot_account {
         bigint portal_id PK
@@ -138,6 +138,7 @@ erDiagram
         int open_medium
         int open_low
         text reason "audit | status_change | window"
+        uuid audit_id FK "solo si reason = audit"
         timestamptz computed_at
     }
     usage_event {
@@ -314,7 +315,9 @@ Cada transición recalcula la calificación (FR-031).
 
 `score = max(0, 100 − 15·open_high − 5·open_medium − 1·open_low)`; letra A ≥ 90, B ≥ 80, C ≥ 70,
 D ≥ 60, F < 60 (FR-030). Solo cuentan las violaciones `open`. Se inserta una fila por cálculo; la
-última es la calificación vigente y la serie es la tendencia (FR-031).
+última es la calificación vigente y la serie es la tendencia (FR-031). Las filas con `reason = audit`
+guardan `audit_id`; `previousGrade` de la vista de cumplimiento es la fila de la auditoría completada
+anterior a la última.
 
 ### usage_event (Evento de uso)
 

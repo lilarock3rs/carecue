@@ -57,8 +57,8 @@ Cada escenario indica la historia y el resultado esperado. Los detalles de datos
    `not_installed`.
 6. Invitar un correo cuyo usuario de HubSpot no tiene acceso a la cuenta e iniciar sesión con él → el
    sitio muestra la invitación pendiente con el motivo.
-7. Desinstalar la app de la cuenta 2 en HubSpot → como máximo 10 minutos después, la cuenta desaparece
-   del sitio y la extensión muestra `not_installed` (FR-007e).
+7. Desinstalar la app de la cuenta 2 en HubSpot → en la primera petición tras vencer la comprobación
+   de 10 minutos, la cuenta desaparece del sitio y la extensión muestra `not_installed` (FR-007e).
 8. Escribir un mensaje de aviso con un texto sintético de diagnóstico en la página de
    clasificaciones → el sitio avisa antes de guardar; "Edit text" permite corregirlo (FR-033).
 
