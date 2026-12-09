@@ -497,11 +497,34 @@ Criterios de aceptación:
 
 > Documenta 3 de los tickets de trabajo principales del desarrollo, uno de backend, uno de frontend, y uno de bases de datos. Da todo el detalle requerido para desarrollar la tarea de inicio a fin teniendo en cuenta las buenas prácticas al respecto. 
 
-**Ticket 1**
+Fuente: [`specs/001-carecue-mvp/tasks.md`](specs/001-carecue-mvp/tasks.md) (114 tareas, test primero).
 
-**Ticket 2**
+**Ticket 1 (base de datos): violaciones y calificaciones (T082)**
 
-**Ticket 3**
+- **Historia**: US3, panel de violaciones y calificación. **Requisitos**: FR-026 a FR-031.
+- **Descripción**: añadir a `apps/api/prisma/schema.prisma` las tablas `violation` y `grade_snapshot` con su migración.
+- **Detalle**:
+  - `violation`: `source` (`audit | ignored_warning`), `rule_code`, `object_type`, `property_name`, `level` (`high | medium | low`), `status` (`open | resolved | accepted`), `occurrences_30d`, `recommendation`, `accepted_justification` (obligatoria si `accepted`), `status_changed_by`, fechas de detección y resolución. Índice único parcial `(portal_id, source, rule_code, object_type, property_name)` donde `status <> 'resolved'`.
+  - `grade_snapshot`: `score` (0–100), `letter` (`A | B | C | D | F`), conteos abiertos por nivel, `reason` (`audit | status_change | window`), `computed_at`.
+  - Sin columnas de usuario en eventos ni de valores de HubSpot (principio I).
+- **Criterios de aceptación**: la migración se aplica sobre una base vacía y sobre la semilla; los tests T079 y T080 pasan; el test de revisión de esquema T110 no detecta columnas prohibidas.
+- **Dependencias**: T013 (esquema base), T069 (auditorías). **Estimación**: 2 h.
+
+**Ticket 2 (backend): vista de cumplimiento (T087)**
+
+- **Historia**: US3. **Requisitos**: FR-026, FR-029, FR-031, FR-032.
+- **Descripción**: implementar en `apps/api/src/compliance/routes.ts` `GET /api/accounts/{portalId}/compliance`, `POST .../violations/{id}/accept` y `POST .../violations/{id}/reopen` según `contracts/openapi.yaml`.
+- **Detalle**: solo super admins de la cuenta; antes de responder se ejecuta la reconciliación de la ventana de 30 días (T086); la respuesta incluye la calificación vigente y la anterior, la tendencia, la última auditoría, las violaciones filtrables por `level`, `source`, `objectType` y `status`, y `gradingNote` con la fórmula y el aviso de que no certifica HIPAA. Aceptar exige una justificación de 10 a 1.000 caracteres; aceptar y reabrir recalculan la calificación.
+- **Criterios de aceptación**: el test de contrato T081 pasa (incluido `grade: null` antes de la primera auditoría completada); un usuario invitado recibe 403 `not_super_admin`; la respuesta tarda < 1 s con 500 violaciones.
+- **Dependencias**: T082–T086. **Estimación**: 4 h.
+
+**Ticket 3 (frontend): página de cumplimiento (T088)**
+
+- **Historia**: US3. **Requisitos**: FR-026, FR-029, FR-032; SC-008.
+- **Descripción**: crear `apps/web/src/routes/compliance.tsx` (interfaz en inglés).
+- **Detalle**: tarjeta con la letra, la puntuación y el cambio desde la auditoría anterior; gráfico de tendencia; tabla de violaciones ordenada por nivel con filtros; diálogo para aceptar con justificación obligatoria; botón para reabrir; panel "How the grade works"; estados sin auditoría, auditoría en curso, auditoría fallida (con botón "Run audit") y "100 (A)" cuando no hay nada abierto.
+- **Criterios de aceptación**: la consultora ve las tres violaciones más graves y la calificación en < 1 min (SC-008); tests de componentes para cada estado; textos accesibles (contraste y etiquetas).
+- **Dependencias**: T087, T037. **Estimación**: 5 h.
 
 ---
 
