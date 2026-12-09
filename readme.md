@@ -60,7 +60,9 @@ Fuente: [`specs/001-carecue-mvp/spec.md`](specs/001-carecue-mvp/spec.md).
 4. **Notas de proceso y bloqueo de campos (P4).** La consultora asocia notas a un objeto, pipeline o etapa, y bloquea campos hasta que otros campos tengan valor o el registro llegue a una etapa. La extensión evalúa las condiciones en el navegador y explica qué falta.
 5. **Librería de playbooks (P5).** La consultora guarda la definición de workflows (objetivo, disparador, pasos, propiedades, etiquetas y notas de cumplimiento), los busca y prepara su réplica en otra cuenta: CareCue muestra la guía y las propiedades que faltan. La duplicación automática de workflows queda como funcionalidad futura.
 
-**Acceso.** Se inicia sesión en el sitio web de CareCue con el usuario de HubSpot. Se ven las cuentas a las que el usuario tiene acceso y que tienen instalada la app de CareCue; si no hay ninguna, el sitio explica que hay que instalar la app y da el enlace. Los super admins de cada cuenta administran CareCue e invitan al personal a usar la extensión. La extensión es contextual: al cambiar de cuenta de HubSpot, aplica la configuración de la nueva cuenta. Al instalar la app se ejecuta una primera auditoría automática.
+**Acceso.** Se inicia sesión en el sitio web de CareCue con el usuario de HubSpot. Se ven las cuentas a las que el usuario tiene acceso y que tienen instalada la app de CareCue; si no hay ninguna, el sitio explica que hay que instalar la app y da el enlace. Los super admins de cada cuenta administran CareCue e invitan al personal a usar la extensión. La extensión es contextual: al cambiar de cuenta de HubSpot, aplica la configuración de la nueva cuenta. Al instalar la app se ejecuta una primera auditoría automática; si se desinstala, la cuenta deja de aparecer en la siguiente petición.
+
+**Configuración sin información de salud.** Lo que escriben los super admins en CareCue (mensajes de aviso, notas, bloqueos, playbooks y justificaciones) sí se guarda en el servidor. Antes de guardar, el sitio web lo analiza en el navegador con el mismo detector que la extensión y avisa si parece información de salud.
 
 ### **1.3. Diseño y experiencia de usuario:**
 
@@ -153,7 +155,9 @@ VPS de Hostinger con Docker Compose y tres servicios: `caddy` (TLS automático, 
 
 > Enumera y describe las prácticas de seguridad principales que se han implementado en el proyecto, añadiendo ejemplos si procede
 
-- **Privacidad por diseño**: el texto escrito y los valores de registros se analizan solo en el navegador; `POST /extension/events` tiene un esquema cerrado (sin usuario, texto ni valores) y rechaza campos extra.
+- **Privacidad por diseño**: el texto escrito en registros de HubSpot y los valores de registros se analizan solo en el navegador; `POST /extension/events` tiene un esquema cerrado (sin usuario, texto ni valores) y rechaza campos extra.
+- **Configuración revisada antes de guardar**: el componente `PhiGuard` del sitio web analiza en el navegador el texto libre que escriben los super admins y avisa si parece información de salud.
+- **Cuentas desinstaladas**: la API comprueba la instalación de cada cuenta como máximo cada 10 minutos y deja de servir su configuración si HubSpot rechaza el token.
 - **Cliente de HubSpot con lista cerrada de endpoints**: la API solo puede llamar a propiedades, pipelines, usuarios y tokens; un test falla si se intenta leer registros.
 - **Permisos mínimos**: la app pide scopes de lectura de esquemas y `settings.users.read`; ninguno sensible ni de escritura.
 - **Autenticación y autorización**: inicio de sesión con OAuth de HubSpot; cookie de sesión `httpOnly`, `Secure`, `SameSite=Lax`; token de extensión aleatorio, guardado como hash y revocable; cada petición comprueba rol (super admin o invitado) y que la cuenta tenga la app instalada.
@@ -171,7 +175,8 @@ Estrategia planificada (se completará con ejemplos reales durante la implementa
 - **Contrato**: cada endpoint de `contracts/openapi.yaml` se valida contra su esquema con `fastify.inject`.
 - **Integración**: auditoría completa con HubSpot simulado (MSW) y PostgreSQL en Docker; ventana de 30 días con reloj simulado; roles e invitaciones.
 - **Privacidad**: la extensión escribe textos sintéticos con información de salud y se revisan todas las peticiones salientes; ninguna contiene el texto.
-- **Extremo a extremo (Playwright)**: Chromium con la extensión cargada sobre páginas sintéticas de HubSpot y flujo del sitio web.
+- **Componentes (Vitest + Testing Library)**: estados de cada página del sitio web, `PhiGuard` y popup de la extensión.
+- **Extremo a extremo (Playwright)**: Chromium con la extensión cargada sobre páginas sintéticas de HubSpot, y un test por flujo principal del sitio web (acceso, invitaciones, clasificaciones, auditorías, cumplimiento, notas y bloqueos, playbooks).
 
 ---
 
@@ -471,7 +476,7 @@ Como usuario de HubSpot de una organización de salud, quiero ver qué campos no
 Criterios de aceptación:
 - Dado un campo clasificado como no protegido, cuando abro un registro que lo muestra, entonces veo un icono de riesgo y una advertencia al pasar el cursor.
 - Dado un campo no protegido, cuando escribo un texto que parece información de salud, entonces veo un aviso en línea antes de guardar, con la acción recomendada.
-- Dado cualquier texto que escribo, cuando CareCue lo analiza, entonces el texto nunca sale del navegador ni se guarda.
+- Dado cualquier texto que escribo en un registro de HubSpot, cuando CareCue lo analiza, entonces el texto nunca sale del navegador ni se guarda.
 
 **Historia de Usuario 2: auditoría de propiedades (P2)**
 
@@ -497,7 +502,7 @@ Criterios de aceptación:
 
 > Documenta 3 de los tickets de trabajo principales del desarrollo, uno de backend, uno de frontend, y uno de bases de datos. Da todo el detalle requerido para desarrollar la tarea de inicio a fin teniendo en cuenta las buenas prácticas al respecto. 
 
-Fuente: [`specs/001-carecue-mvp/tasks.md`](specs/001-carecue-mvp/tasks.md) (114 tareas, test primero).
+Fuente: [`specs/001-carecue-mvp/tasks.md`](specs/001-carecue-mvp/tasks.md) (128 tareas, test primero).
 
 **Ticket 1 (base de datos): violaciones y calificaciones (T082)**
 
@@ -523,8 +528,8 @@ Fuente: [`specs/001-carecue-mvp/tasks.md`](specs/001-carecue-mvp/tasks.md) (114 
 - **Historia**: US3. **Requisitos**: FR-026, FR-029, FR-032; SC-008.
 - **Descripción**: crear `apps/web/src/routes/compliance.tsx` (interfaz en inglés).
 - **Detalle**: tarjeta con la letra, la puntuación y el cambio desde la auditoría anterior; gráfico de tendencia; tabla de violaciones ordenada por nivel con filtros; diálogo para aceptar con justificación obligatoria; botón para reabrir; panel "How the grade works"; estados sin auditoría, auditoría en curso, auditoría fallida (con botón "Run audit") y "100 (A)" cuando no hay nada abierto.
-- **Criterios de aceptación**: la consultora ve las tres violaciones más graves y la calificación en < 1 min (SC-008); tests de componentes para cada estado; textos accesibles (contraste y etiquetas).
-- **Dependencias**: T087, T037. **Estimación**: 5 h.
+- **Criterios de aceptación**: la consultora ve las tres violaciones más graves y la calificación en < 1 min (SC-008); pasan el test e2e y los tests de componentes de T126; la justificación pasa por `PhiGuard` (FR-033); textos accesibles (contraste y etiquetas).
+- **Dependencias**: T087, T037, T123, T126. **Estimación**: 5 h.
 
 ---
 

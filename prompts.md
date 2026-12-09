@@ -198,7 +198,14 @@ Correcciones humanas: la IA había propuesto un código de instalación por cuen
 
 ### 6. Tickets de Trabajo
 
-**Prompt 1:**
+**Prompt 1:** análisis de consistencia antes de implementar (`/speckit-analyze`) y aplicación de las correcciones
+
+```
+/speckit-analyze
+HAZLO
+```
+
+Correcciones humanas: el análisis encontró dos problemas críticos. El primero: la constitución v1.1.1 exige avisar antes de guardar configuración con información de salud, pero ningún requisito ni tarea lo cubría. El segundo: las páginas del sitio web, el worker y el popup de la extensión no tenían tests previos, y el principio IV obliga a escribirlos primero. Se aprobó aplicar todas las correcciones. Se añadieron FR-033 (componente `PhiGuard` en el sitio web) y FR-007e (detección de desinstalación), se acotaron FR-001, FR-002 y SC-001 al texto escrito en registros de HubSpot, y se sumaron 14 tareas (T115–T128) con tests del sitio web y de la extensión. El recálculo del rol al cambiar de cuenta y la medición de la vista de cumplimiento con 500 violaciones quedaron dentro de tareas existentes.
 
 **Prompt 2:**
 

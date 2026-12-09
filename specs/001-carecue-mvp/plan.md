@@ -16,7 +16,8 @@ de administración) y una API con base de datos, desplegados en un VPS de Hostin
   convierte hallazgos y avisos ignorados en violaciones y calcula la calificación (paquete
   `compliance-core`).
 - El sitio web gestiona cuentas, clasificaciones, auditorías, violaciones, notas, bloqueos,
-  invitaciones y playbooks.
+  invitaciones y playbooks. Antes de guardar texto libre de configuración, lo analiza en el
+  navegador con el mismo `phi-detector` y avisa si parece información de salud (FR-033).
 
 Decisiones y fuentes en [research.md](research.md).
 
@@ -41,7 +42,9 @@ escritorio para la extensión.
 **Performance Goals**: aviso en < 1 s tras dejar de escribir (SC-003); auditoría de hasta 2.000
 propiedades en < 2 min (SC-004); vista de cumplimiento en < 1 s con hasta 500 violaciones.
 
-**Constraints**: nada de texto escrito ni valores de registros fuera del navegador (principio I);
+**Constraints**: nada de texto escrito en registros ni valores de registros fuera del navegador
+(principio I); la configuración que escriben los super admins se guarda, pero el sitio web la
+revisa antes con `phi-detector` (FR-033);
 interfaz en inglés; respetar límites de la API de HubSpot (reintentos con espera ante 429); una sola
 instancia de API.
 
@@ -54,11 +57,11 @@ usuarios, 5 funcionalidades.
 
 | Principio / regla | Antes de la fase 0 | Después del diseño | Evidencia en el diseño |
 |---|---|---|---|
-| I. Privacidad en el navegador | PASS | PASS | Detección en `phi-detector` dentro del content script (R5); `UsageEventInput` cerrado y sin usuario (openapi, data-model); cliente de HubSpot con endpoints cerrados (R7); logs con redacción (R16). Datos que transporta cada API declarados en `openapi.yaml`. |
+| I. Privacidad en el navegador | PASS | PASS | Detección en `phi-detector` dentro del content script (R5); `UsageEventInput` cerrado y sin usuario (openapi, data-model); cliente de HubSpot con endpoints cerrados (R7); logs con redacción (R16). Datos que transporta cada API declarados en `openapi.yaml`. Configuración escrita por super admins (mensajes, notas, bloqueos, playbooks, justificaciones) revisada en el navegador con `phi-detector` antes de guardar (FR-033, componente `PhiGuard` del sitio web). |
 | I. Auditorías solo con metadatos | PASS | PASS | `property_snapshot` sin valores; solo endpoints de propiedades, pipelines y usuarios (R7, R10). |
 | II. Datos sintéticos y sin secretos | PASS | PASS | Semilla con cuentas ficticias 90000001/90000002; `.env.example` vacío; tokens cifrados en BD. |
 | III. Desarrollo guiado por especificaciones | PASS | PASS | Plan trazado a FR/SC; las tareas saldrán de `/speckit-tasks`. |
-| IV. Tests primero | PASS | PASS | Estrategia R15: contrato por endpoint, E2E por flujo principal, tests de privacidad. |
+| IV. Tests primero | PASS | PASS | Estrategia R15: contrato por endpoint, E2E por flujo principal de la extensión y del sitio web (Playwright con HubSpot simulado), tests de componentes por página, tests de privacidad. Cada tarea de implementación tiene su test previo en `tasks.md`. |
 | V. Alcance de MVP | PASS | PASS | 5 funcionalidades (máximo permitido); sin colas externas ni programador (R11, R12). |
 | Restricción: app de HubSpot propia, permisos mínimos | PASS | PASS | Scopes de R7; sin scopes sensibles ni de escritura. |
 | Restricción: endpoints autenticados salvo los declarados | PASS | PASS | Públicos: `/health`, `/auth/hubspot/start`, `/auth/hubspot/callback` (`security: []`). |
@@ -112,7 +115,7 @@ apps/
 │       ├── contract/
 │       ├── integration/
 │       └── privacy/
-├── web/                         # React + Vite (interfaz en inglés)
+├── web/                         # React + Vite (interfaz en inglés); usa phi-detector (FR-033)
 │   ├── src/
 │   │   ├── routes/              # login, accounts, audits, compliance, guidance, invitations, playbooks
 │   │   ├── components/
@@ -129,7 +132,7 @@ apps/
 
 packages/
 ├── shared/                      # esquemas Zod y tipos de la API (fuente: contracts/openapi.yaml)
-├── phi-detector/                # detección de información de salud (puro, con corpus sintético)
+├── phi-detector/                # detección de información de salud (puro, con corpus sintético; extensión y sitio web)
 └── compliance-core/             # reglas de auditoría y cálculo de la calificación (puro)
 
 infra/

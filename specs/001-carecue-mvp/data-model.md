@@ -2,7 +2,7 @@
 
 **Feature**: `001-carecue-mvp` | **Fecha**: 2026-12-08 | **Base de datos**: PostgreSQL 16
 
-Regla general (constitución, principio I): ninguna tabla guarda texto escrito por usuarios ni valores
+Regla general (constitución, principio I): ninguna tabla guarda texto escrito en registros de HubSpot ni valores
 de registros de HubSpot. Solo configuración, metadatos de propiedades, resultados de auditoría,
 eventos anónimos y datos de acceso. Todas las claves primarias son `uuid` salvo `hubspot_account`,
 que usa el ID de la cuenta de HubSpot. Todas las fechas son `timestamptz` en UTC.
@@ -339,6 +339,11 @@ Sin columna de usuario, sesión, texto ni valor (FR-012, FR-028). Se borran a lo
 
 `condition_value` es configuración que escribe la administradora (por ejemplo, una etapa o un valor
 de lista), no un dato de pacientes; el panel avisa de no poner información de salud en él.
+
+Todo texto libre de configuración que escribe un super admin (`warning_message`, `title` y `body` de
+las notas, `message` y `condition_value` de los bloqueos, campos de los playbooks y
+`accepted_justification`) se revisa en el navegador con `phi-detector` antes de guardarse (FR-033);
+el servidor no lo analiza ni guarda el resultado del análisis.
 
 ### playbook
 

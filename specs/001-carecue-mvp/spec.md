@@ -43,7 +43,7 @@ aplicación estará en inglés."
 
 ### Actores
 
-- **Consultora (administradora de CareCue)**: super admin de una o varias cuentas de HubSpot de
+- **Consultora (super admin; administradora de CareCue)**: super admin de una o varias cuentas de HubSpot de
   organizaciones de salud (como partner). En las cuentas donde es super admin y la app está
   instalada, configura reglas, notas, bloqueos y playbooks, ejecuta auditorías, gestiona violaciones
   e invita al personal. Cualquier super admin de la cuenta tiene este rol.
@@ -78,8 +78,8 @@ no protegido; el aviso aparece y ninguna petición al servidor contiene el texto
    con la acción recomendada.
 3. **Given** un campo marcado como protegido, **When** el usuario escribe información de salud,
    **Then** CareCue no muestra aviso de información de salud en ese campo.
-4. **Given** cualquier texto escrito por el usuario, **When** CareCue lo analiza, **Then** el texto
-   nunca se envía fuera del navegador ni se guarda.
+4. **Given** cualquier texto escrito por el usuario en un registro de HubSpot, **When** CareCue lo
+   analiza, **Then** el texto nunca se envía fuera del navegador ni se guarda.
 5. **Given** un aviso mostrado, **When** el usuario lo descarta, **Then** puede continuar trabajando;
    CareCue no impide guardar (el aviso es orientativo).
 
@@ -240,6 +240,11 @@ HubSpot.
 - Todas las violaciones están resueltas o aceptadas: la calificación es 100 (A) y la vista lo indica.
 - Una condición de bloqueo hace referencia a una propiedad que ya no existe: el bloqueo se desactiva
   y se señala a la consultora en el panel.
+- La consultora escribe en la configuración de CareCue (una nota, un mensaje, un playbook, una
+  justificación) un texto que parece información de salud: el sitio web la avisa antes de guardar y
+  puede corregirlo o guardar igualmente si es un falso positivo.
+- Una invitación queda pendiente porque el usuario de HubSpot no tiene acceso a la cuenta: el sitio
+  web explica el motivo y qué debe pedir al super admin.
 
 ## Requirements *(mandatory)*
 
@@ -247,10 +252,17 @@ HubSpot.
 
 **Privacidad y datos (transversal)**
 
-- **FR-001**: El texto que escriben los usuarios y los valores de los registros de HubSpot MUST
-  analizarse solo en el navegador; MUST NOT enviarse a ningún servidor ni guardarse.
-- **FR-002**: Lo que CareCue guarda MUST limitarse a configuración (reglas, notas, bloqueos,
-  playbooks), metadatos de propiedades y resultados de auditoría.
+- **FR-001**: El texto que los usuarios escriben en los registros de HubSpot y los valores de esos
+  registros MUST analizarse solo en el navegador; MUST NOT enviarse a ningún servidor ni guardarse.
+- **FR-002**: Lo que CareCue guarda MUST limitarse a: configuración escrita por los super admins
+  (clasificaciones y mensajes, notas, bloqueos, playbooks y justificaciones), metadatos de
+  propiedades, resultados de auditoría, violaciones y calificaciones, eventos de uso anónimos, y los
+  datos de acceso (usuarios de HubSpot con su correo, sesiones, invitaciones y tokens de la app).
+- **FR-033**: El sitio web MUST analizar en el navegador, con la misma detección de información de
+  salud que la extensión, todo texto libre que un super admin escribe en la configuración de CareCue
+  (mensajes de aviso, notas, mensajes y valores de condición de bloqueo, playbooks y justificaciones)
+  y avisar antes de guardar si lo detecta. El aviso es orientativo: se puede corregir el texto o
+  guardar igualmente.
 - **FR-003**: Toda la interfaz del producto (extensión y panel de administración) MUST estar en
   inglés.
 - **FR-004**: El producto MUST indicar que ofrece orientación y no certifica el cumplimiento de
@@ -275,6 +287,9 @@ HubSpot.
 - **FR-007b**: Solo los super admins de una cuenta de HubSpot MUST poder administrar CareCue en esa
   cuenta (reglas, auditorías, violaciones, notas, bloqueos, playbooks e invitaciones). CareCue MUST
   comprobar el rol de super admin con HubSpot al iniciar sesión y al cambiar de cuenta.
+- **FR-007e**: CareCue MUST detectar que la app se desinstaló de una cuenta en la siguiente petición
+  del sitio web o de la extensión que use esa cuenta (o en cualquier llamada a HubSpot que la
+  rechace), y desde ese momento dejar de mostrarla y de servir su configuración.
 - **FR-007c**: Un super admin MUST poder invitar personas a usar la extensión en su cuenta por correo
   electrónico, ver las invitaciones pendientes y aceptadas, y revocar el acceso. La invitación se
   acepta al iniciar sesión con un usuario de HubSpot con ese correo y con acceso a la cuenta.
@@ -359,7 +374,7 @@ HubSpot.
 
 ### Key Entities *(include if feature involves data)*
 
-- **Consultora (usuario administrador)**: persona que inicia sesión en el panel; gestiona cuentas.
+- **Consultora (super admin)**: persona que inicia sesión en el panel; gestiona cuentas.
 - **Usuario de HubSpot**: persona que inicia sesión en CareCue con su usuario de HubSpot; puede
   tener acceso a varias cuentas conectadas.
 - **Invitación**: acceso a la extensión que un super admin da a una persona por correo para una
@@ -390,7 +405,7 @@ HubSpot.
 ### Measurable Outcomes
 
 - **SC-001**: El 100 % de las pruebas de privacidad confirman que ninguna comunicación con el
-  servidor contiene texto escrito por usuarios ni valores de registros.
+  servidor contiene texto escrito en registros de HubSpot ni valores de registros.
 - **SC-002**: Con el conjunto de textos sintéticos de prueba, CareCue avisa en al menos el 90 % de
   los textos con información de salud y en menos del 10 % de los textos sin ella.
 - **SC-003**: El aviso aparece en menos de 1 segundo desde que el usuario deja de escribir, sin

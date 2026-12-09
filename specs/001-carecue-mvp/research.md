@@ -48,12 +48,15 @@ verificaron en la documentación oficial y en el foro de la comunidad el 2026-12
 - **Alternativas**: tarjetas de UI extensions de HubSpot (no pueden marcar campos nativos ni analizar
   lo que se escribe en ellos); CRXJS (mantenimiento irregular).
 
-## R5. Detección de información de salud en el navegador (FR-010)
+## R5. Detección de información de salud en el navegador (FR-010, FR-033)
 
 - **Decisión**: paquete puro `packages/phi-detector`: expresiones regulares (números de historia
   clínica, de seguro, SSN, fechas de nacimiento con contexto clínico) más listas de términos en inglés
   (diagnósticos, condiciones, medicamentos frecuentes, términos clínicos). Se ejecuta en el content
   script con un retardo de 400 ms tras dejar de escribir y sobre como máximo 5.000 caracteres.
+  El sitio web reutiliza el mismo paquete en un componente `PhiGuard` que envuelve los campos de
+  texto libre de configuración y avisa antes de guardar (FR-033); el texto se analiza en el
+  navegador y solo se envía al servidor si la persona decide guardar.
 - **Motivo**: funciona sin enviar nada fuera del navegador (principio I) y es medible con un corpus
   sintético de textos positivos y negativos (SC-002: ≥ 90 % de aciertos, < 10 % de falsos positivos).
 - **Alternativas**: modelos de lenguaje o servicios externos de detección (violan el principio I);
@@ -199,8 +202,11 @@ verificaron en la documentación oficial y en el foro de la comunidad el 2026-12
   HubSpot que falla si se llama a un endpoint de registros; (c) test de logs: el logger redacta cuerpos
   y cabeceras de autorización.
 - **Extremo a extremo (Playwright)**: Chromium con la extensión cargada sobre páginas sintéticas que
-  imitan la estructura de registro de HubSpot servidas en local; flujo del sitio web con HubSpot
-  simulado.
+  imitan la estructura de registro de HubSpot servidas en local; un test por flujo principal del
+  sitio web (acceso, invitaciones, clasificaciones, auditorías, cumplimiento, notas y bloqueos,
+  playbooks) con la API simulada por MSW.
+- **Componentes (Vitest + Testing Library)**: estados de cada página del sitio web, `PhiGuard`
+  (FR-033) y popup de la extensión.
 
 ## R16. Observabilidad y registros
 
