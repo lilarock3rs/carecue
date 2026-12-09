@@ -76,26 +76,102 @@ Fuente: [`specs/001-carecue-mvp/spec.md`](specs/001-carecue-mvp/spec.md).
 ### **2.1. Diagrama de arquitectura:**
 > Usa el formato que consideres más adecuado para representar los componentes principales de la aplicación y las tecnologías utilizadas. Explica si sigue algún patrón predefinido, justifica por qué se ha elegido esta arquitectura, y destaca los beneficios principales que aportan al proyecto y justifican su uso, así como sacrificios o déficits que implica.
 
+```mermaid
+flowchart LR
+    subgraph Browser["Navegador (Chrome)"]
+        HS["HubSpot<br/>app.hubspot.com"]
+        EXT["Extensión CareCue<br/>(MV3: content script + service worker)<br/>phi-detector"]
+        WEB["Sitio web CareCue<br/>(React SPA)"]
+        HS <--> EXT
+        WEB -- "token de extensión<br/>(externally_connectable)" --> EXT
+    end
+    subgraph VPS["VPS de Hostinger (Docker Compose)"]
+        CADDY["Caddy<br/>TLS + estáticos + proxy"]
+        API["API CareCue<br/>(Fastify + compliance-core)"]
+        DB[("PostgreSQL 16")]
+        CADDY --> API --> DB
+    end
+    HSAPI["API de HubSpot<br/>(OAuth, propiedades, pipelines, usuarios)"]
+    WEB -- "HTTPS + cookie de sesión" --> CADDY
+    EXT -- "HTTPS + Bearer<br/>config y eventos anónimos" --> CADDY
+    API -- "solo metadatos" --> HSAPI
+    SMTP["SMTP<br/>(invitaciones)"]
+    API --> SMTP
+```
+
+**Patrón**: cliente-servidor con un monolito modular en la API (módulos por dominio: auth, audits, compliance, guidance, invitations, playbooks, extension) y lógica de negocio pura en paquetes compartidos. El análisis de lo que escribe el usuario ocurre en el navegador (privacidad por diseño): el servidor solo recibe metadatos.
+
+**Por qué**: es la arquitectura más simple que cumple la constitución: un solo lenguaje (TypeScript), una sola instancia de API en el VPS, sin colas externas (la tabla `audit` hace de cola). **Beneficios**: privacidad verificable con tests, despliegue sencillo y reutilización de esquemas entre extensión, web y API. **Sacrificios**: una única instancia no escala horizontalmente sin cambios; la extensión depende del DOM de HubSpot, que puede cambiar (se aísla en un módulo con tests); el inicio de sesión del personal no administrador depende de un comportamiento de HubSpot no documentado (spike inicial y plan B, ver `research.md` R8).
+
 
 ### **2.2. Descripción de componentes principales:**
 
 > Describe los componentes más importantes, incluyendo la tecnología utilizada
 
+- **Extensión de Chrome** (`apps/extension`, WXT, Manifest V3): detecta la cuenta y el registro por la URL de HubSpot, marca campos de riesgo, avisa de información de salud con `phi-detector`, muestra notas y aplica bloqueos. Envía solo eventos anónimos.
+- **Sitio web / panel de administración** (`apps/web`, React 19 + Vite, TanStack Query): inicio de sesión con HubSpot, cuentas, clasificaciones, auditorías, vista de cumplimiento con calificación, notas, bloqueos, invitaciones y playbooks. Interfaz en inglés.
+- **API** (`apps/api`, Node.js 22 + Fastify 5 + Zod + Prisma 6): OAuth de HubSpot, sesiones, roles, cola de auditorías, reconciliación de violaciones y calificaciones, correo de invitaciones (Nodemailer).
+- **Base de datos** (PostgreSQL 16): configuración, metadatos de propiedades, auditorías, violaciones, calificaciones y eventos anónimos.
+- **Paquetes compartidos**: `phi-detector` (reglas de detección), `compliance-core` (reglas de auditoría y calificación), `shared` (esquemas y tipos de la API).
+- **App de HubSpot** (`infra/hubspot-app`, plataforma de proyectos, OAuth): instalación en varias cuentas y permisos mínimos de lectura de esquemas.
+
 ### **2.3. Descripción de alto nivel del proyecto y estructura de ficheros**
 
 > Representa la estructura del proyecto y explica brevemente el propósito de las carpetas principales, así como si obedece a algún patrón o arquitectura específica.
+
+```text
+apps/
+  api/          API Fastify + Prisma (src/<módulo>, prisma/, tests/contract|integration|privacy)
+  web/          Sitio web React (routes/, components/, api/)
+  extension/    Extensión WXT (entrypoints/background.ts, entrypoints/hubspot.content.ts, src/hubspot-dom/)
+packages/
+  shared/           Esquemas Zod y tipos de la API
+  phi-detector/     Detección de información de salud (puro)
+  compliance-core/  Reglas de auditoría y calificación (puro)
+infra/          docker-compose (dev y prod), Caddyfile, proyecto de la app de HubSpot
+specs/          Artefactos de Spec Kit (spec, plan, modelo de datos, contratos, tareas)
+.github/workflows/  CI y despliegue
+```
+
+Monorepo con pnpm workspaces. Cada app corresponde a un componente de la constitución; la API sigue una organización por módulos de dominio y la lógica pura vive en `packages/` para probarla de forma aislada. Detalle en [`specs/001-carecue-mvp/plan.md`](specs/001-carecue-mvp/plan.md).
 
 ### **2.4. Infraestructura y despliegue**
 
 > Detalla la infraestructura del proyecto, incluyendo un diagrama en el formato que creas conveniente, y explica el proceso de despliegue que se sigue
 
+```mermaid
+flowchart LR
+    DEV["Push a GitHub"] --> CI["GitHub Actions: ci.yml<br/>lint, tipos, tests, build, zip de la extensión"]
+    CI --> DEPLOY["deploy.yml (manual, rama de entrega)<br/>imágenes a GHCR"]
+    DEPLOY -- SSH --> VPS["VPS de Hostinger<br/>docker compose pull && up -d<br/>prisma migrate deploy"]
+    VPS --> C["caddy"] & A["api"] & P[("postgres + pg_dump diario")]
+```
+
+VPS de Hostinger con Docker Compose y tres servicios: `caddy` (TLS automático, sirve el sitio web y hace de proxy a `/api`), `api` y `postgres` (volumen persistente y copia diaria). GitHub Actions ejecuta la CI en cada push y el despliegue de forma manual desde la rama de entrega. La extensión se empaqueta como `.zip` y se instala sin publicar para la demo. La app de HubSpot se despliega con HubSpot CLI (`hs project upload`).
+
 ### **2.5. Seguridad**
 
 > Enumera y describe las prácticas de seguridad principales que se han implementado en el proyecto, añadiendo ejemplos si procede
 
+- **Privacidad por diseño**: el texto escrito y los valores de registros se analizan solo en el navegador; `POST /extension/events` tiene un esquema cerrado (sin usuario, texto ni valores) y rechaza campos extra.
+- **Cliente de HubSpot con lista cerrada de endpoints**: la API solo puede llamar a propiedades, pipelines, usuarios y tokens; un test falla si se intenta leer registros.
+- **Permisos mínimos**: la app pide scopes de lectura de esquemas y `settings.users.read`; ninguno sensible ni de escritura.
+- **Autenticación y autorización**: inicio de sesión con OAuth de HubSpot; cookie de sesión `httpOnly`, `Secure`, `SameSite=Lax`; token de extensión aleatorio, guardado como hash y revocable; cada petición comprueba rol (super admin o invitado) y que la cuenta tenga la app instalada.
+- **Secretos**: tokens de HubSpot cifrados con AES-256-GCM en la base de datos; configuración por variables de entorno; `.env` fuera del repositorio.
+- **Logs**: pino con redacción de cuerpos, cookies y cabeceras de autorización.
+- **Datos sintéticos**: semillas, fixtures y capturas sin datos reales.
+
 ### **2.6. Tests**
 
 > Describe brevemente algunos de los tests realizados
+
+Estrategia planificada (se completará con ejemplos reales durante la implementación):
+
+- **Unitarias (Vitest)**: `phi-detector` con un corpus sintético (≥ 90 % de aciertos y < 10 % de falsos positivos); `compliance-core` con tabla de casos de la calificación.
+- **Contrato**: cada endpoint de `contracts/openapi.yaml` se valida contra su esquema con `fastify.inject`.
+- **Integración**: auditoría completa con HubSpot simulado (MSW) y PostgreSQL en Docker; ventana de 30 días con reloj simulado; roles e invitaciones.
+- **Privacidad**: la extensión escribe textos sintéticos con información de salud y se revisan todas las peticiones salientes; ninguna contiene el texto.
+- **Extremo a extremo (Playwright)**: Chromium con la extensión cargada sobre páginas sintéticas de HubSpot y flujo del sitio web.
 
 ---
 
@@ -105,16 +181,282 @@ Fuente: [`specs/001-carecue-mvp/spec.md`](specs/001-carecue-mvp/spec.md).
 
 > Recomendamos usar mermaid para el modelo de datos, y utilizar todos los parámetros que permite la sintaxis para dar el máximo detalle, por ejemplo las claves primarias y foráneas.
 
+```mermaid
+erDiagram
+    hubspot_account ||--o{ invitation : "tiene"
+    hubspot_account ||--o{ audit : "tiene"
+    hubspot_account ||--o{ property_classification : "tiene"
+    hubspot_account ||--o{ violation : "tiene"
+    hubspot_account ||--o{ grade_snapshot : "tiene"
+    hubspot_account ||--o{ usage_event : "recibe"
+    hubspot_account ||--o{ process_note : "tiene"
+    hubspot_account ||--o{ field_lock : "tiene"
+    app_user ||--o{ session : "abre"
+    app_user ||--o{ invitation : "envía"
+    app_user ||--o{ playbook : "es dueña de"
+    audit ||--o{ property_snapshot : "captura"
+    audit ||--o{ finding : "produce"
+    finding |o--o| property_classification : "se convierte en"
+    finding |o--o| violation : "abre"
+
+    hubspot_account {
+        bigint portal_id PK
+        text name
+        text status "installed | uninstalled"
+        bytea access_token_enc
+        bytea refresh_token_enc
+        timestamptz token_expires_at
+        text[] scopes
+        timestamptz installed_at
+        timestamptz uninstalled_at
+    }
+    app_user {
+        uuid id PK
+        bigint hubspot_user_id UK
+        citext email UK
+        timestamptz created_at
+        timestamptz last_login_at
+    }
+    session {
+        uuid id PK
+        uuid user_id FK
+        text kind "web | extension"
+        bytea token_hash UK
+        timestamptz expires_at
+        timestamptz revoked_at
+        timestamptz created_at
+    }
+    invitation {
+        uuid id PK
+        bigint portal_id FK
+        citext email
+        text status "pending | accepted | revoked"
+        uuid invited_by FK
+        uuid accepted_user_id FK
+        timestamptz created_at
+        timestamptz accepted_at
+        timestamptz revoked_at
+    }
+    audit {
+        uuid id PK
+        bigint portal_id FK
+        text trigger "install | manual"
+        text status "queued | running | completed | failed"
+        uuid requested_by FK
+        int property_count
+        int high_count
+        int medium_count
+        int low_count
+        text error_code
+        timestamptz created_at
+        timestamptz finished_at
+    }
+    property_snapshot {
+        uuid id PK
+        uuid audit_id FK
+        text object_type
+        text name
+        text label
+        text type
+        text field_type
+        text group_name
+        text data_sensitivity
+    }
+    finding {
+        uuid id PK
+        uuid audit_id FK
+        text object_type
+        text property_name
+        text rule_code
+        text level "high | medium | low"
+        text explanation
+        text recommendation
+        uuid classification_id FK
+    }
+    property_classification {
+        uuid id PK
+        bigint portal_id FK
+        text object_type
+        text property_name
+        text status "protected | unprotected | misclassified"
+        text warning_message
+        text source "manual | finding"
+        uuid updated_by FK
+        timestamptz updated_at
+    }
+    violation {
+        uuid id PK
+        bigint portal_id FK
+        text source "audit | ignored_warning"
+        text rule_code
+        text object_type
+        text property_name
+        text level "high | medium | low"
+        text status "open | resolved | accepted"
+        int occurrences_30d
+        text recommendation
+        text accepted_justification
+        uuid status_changed_by FK
+        timestamptz first_detected_at
+        timestamptz last_detected_at
+        timestamptz resolved_at
+    }
+    grade_snapshot {
+        uuid id PK
+        bigint portal_id FK
+        int score
+        text letter "A | B | C | D | F"
+        int open_high
+        int open_medium
+        int open_low
+        text reason "audit | status_change | window"
+        timestamptz computed_at
+    }
+    usage_event {
+        uuid id PK
+        bigint portal_id FK
+        text event_type
+        text object_type
+        text property_name
+        timestamptz occurred_at
+    }
+    process_note {
+        uuid id PK
+        bigint portal_id FK
+        text object_type
+        text pipeline_id
+        text stage_id
+        text title
+        text body
+        boolean active
+        timestamptz updated_at
+    }
+    field_lock {
+        uuid id PK
+        bigint portal_id FK
+        text object_type
+        text property_name
+        text condition_type "property_has_value | property_equals | stage_is"
+        text condition_property
+        text condition_value
+        text pipeline_id
+        text stage_id
+        text message
+        boolean active
+        text health "valid | invalid"
+        timestamptz updated_at
+    }
+    playbook {
+        uuid id PK
+        uuid owner_id FK
+        text name
+        text goal
+        text trigger_description
+        jsonb steps
+        jsonb required_properties
+        text[] tags
+        text compliance_notes
+        timestamptz created_at
+        timestamptz updated_at
+    }
+```
+
 
 ### **3.2. Descripción de entidades principales:**
 
 > Recuerda incluir el máximo detalle de cada entidad, como el nombre y tipo de cada atributo, descripción breve si procede, claves primarias y foráneas, relaciones y tipo de relación, restricciones (unique, not null…), etc.
+
+| Entidad | Descripción | Claves y restricciones principales |
+|---|---|---|
+| `hubspot_account` | Cuenta de HubSpot con la app instalada; guarda los tokens cifrados. | PK `portal_id`; `status` installed/uninstalled. |
+| `app_user` | Persona que inicia sesión con HubSpot. | PK `id`; `hubspot_user_id` y `email` únicos. |
+| `session` | Sesión web (cookie) o de extensión (token). | `token_hash` único; FK `user_id`. |
+| `invitation` | Acceso a la extensión para una cuenta. | FK `portal_id`, `invited_by`; único `(portal_id, email)` si no está revocada. |
+| `audit` | Ejecución de una auditoría (también hace de cola). | FK `portal_id`; una sola `queued`/`running` por cuenta. |
+| `property_snapshot` | Definición de una propiedad leída en una auditoría (sin valores). | FK `audit_id`. |
+| `finding` | Riesgo detectado: regla, nivel, explicación, recomendación. | FK `audit_id`; `level` high/medium/low. |
+| `property_classification` | Estado de riesgo de una propiedad y el mensaje que ve el usuario. | Único `(portal_id, object_type, property_name)`. |
+| `violation` | Violación abierta, resuelta o aceptada (origen auditoría o aviso ignorado). | Única abierta por `(portal_id, source, rule_code, object_type, property_name)`; justificación obligatoria al aceptar. |
+| `grade_snapshot` | Calificación: `100 − 15·altas − 5·medias − 1·bajas`, letra A–F. | FK `portal_id`; la última es la vigente. |
+| `usage_event` | Evento anónimo de la extensión. | Sin usuario, texto ni valores; se borra a los 90 días. |
+| `process_note` / `field_lock` | Notas por contexto y bloqueos con condición. | FK `portal_id`; `field_lock.health` valid/invalid. |
+| `playbook` | Definición reutilizable de un workflow de la consultora. | FK `owner_id`; `tags` con índice GIN. |
+
+Detalle de atributos, tipos y transiciones en [`specs/001-carecue-mvp/data-model.md`](specs/001-carecue-mvp/data-model.md).
 
 ---
 
 ## 4. Especificación de la API
 
 > Si tu backend se comunica a través de API, describe los endpoints principales (máximo 3) en formato OpenAPI. Opcionalmente puedes añadir un ejemplo de petición y de respuesta para mayor claridad
+
+Contrato completo: [`specs/001-carecue-mvp/contracts/openapi.yaml`](specs/001-carecue-mvp/contracts/openapi.yaml). Los tres endpoints principales:
+
+```yaml
+paths:
+  /accounts/{portalId}/audits:
+    post:
+      summary: Start a manual audit (metadata only)
+      security: [{ webSession: [] }]   # super admin of the account
+      parameters:
+        - { in: path, name: portalId, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        '202': { description: Audit queued, content: { application/json: { schema: { $ref: '#/components/schemas/Audit' } } } }
+        '409': { description: An audit is already running (code audit_running) }
+
+  /accounts/{portalId}/compliance:
+    get:
+      summary: Grade, trend and violations of an account
+      security: [{ webSession: [] }]
+      parameters:
+        - { in: path, name: portalId, required: true, schema: { type: integer, format: int64 } }
+        - { in: query, name: level, schema: { enum: [high, medium, low] } }
+        - { in: query, name: source, schema: { enum: [audit, ignored_warning] } }
+      responses:
+        '200': { description: Compliance view, content: { application/json: { schema: { $ref: '#/components/schemas/ComplianceView' } } } }
+
+  /extension/events:
+    post:
+      summary: Anonymous usage events from the extension (no user, typed text or values)
+      security: [{ extensionToken: [] }]
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [portalId, events]
+              properties:
+                portalId: { type: integer, format: int64 }
+                events:
+                  type: array
+                  maxItems: 100
+                  items:
+                    type: object
+                    additionalProperties: false
+                    required: [type, objectType, occurredAt]
+                    properties:
+                      type: { enum: [warning_shown, warning_ignored_saved, note_shown, lock_shown] }
+                      objectType: { enum: [contacts, companies, deals, tickets] }
+                      propertyName: { type: string, pattern: '^[a-z0-9_]+$' }
+                      occurredAt: { type: string, format: date-time }
+      responses:
+        '202': { description: Accepted }
+        '422': { description: Extra or invalid fields }
+```
+
+Ejemplo, `GET /api/accounts/90000001/compliance`:
+
+```json
+{
+  "grade": { "score": 74, "letter": "C", "openHigh": 1, "openMedium": 2, "openLow": 1, "computedAt": "2026-12-08T15:00:00Z" },
+  "previousGrade": { "score": 59, "letter": "F", "openHigh": 2, "openMedium": 3, "openLow": 1, "computedAt": "2026-12-01T15:00:00Z" },
+  "gradingNote": "Score starts at 100: -15 per open high, -5 per medium, -1 per low. Guidance only; it does not certify HIPAA compliance.",
+  "violations": [
+    { "source": "audit", "ruleCode": "PHI_NAME_NOT_SENSITIVE", "objectType": "contacts", "propertyName": "diagnosis_notes", "level": "high", "status": "open", "recommendation": "Mark this property as sensitive or move the data to a protected property." }
+  ]
+}
+```
 
 ---
 

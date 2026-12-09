@@ -87,7 +87,13 @@ Correcciones humanas: la especificación dejó abierta una sola pregunta, si "re
 
 ### **2.1. Diagrama de arquitectura:**
 
-**Prompt 1:**
+**Prompt 1:** plan técnico (`/speckit-plan`, sin texto adicional; parte de la spec, la constitución v1.1.0 y las decisiones previas: VPS de Hostinger, app de HubSpot, interfaz en inglés)
+
+```
+/speckit-plan
+```
+
+La IA lanzó un subagente para verificar en la documentación de HubSpot cinco puntos que condicionan la arquitectura (OAuth de usuarios no administradores, metadatos del token, campo `superAdmin`, campo `dataSensitivity` de las propiedades y tipo de app). Resultado y criterio aplicado: el inicio de sesión del personal no super admin con OAuth no está confirmado por HubSpot, así que el plan lo trata como riesgo con una prueba técnica como primera tarea y un plan B (enlace por correo). También se corrigió una suposición inicial de la IA sobre los permisos: HubSpot pide scopes de objetos (`crm.objects.*.read`) para leer esquemas, por lo que se añadió un cliente de HubSpot con lista cerrada de endpoints para cumplir el principio de privacidad.
 
 **Prompt 2:**
 

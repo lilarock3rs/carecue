@@ -1,0 +1,841 @@
+openapi: 3.1.0
+info:
+  title: CareCue API
+  version: 0.1.0
+  description: |
+    API of CareCue (admin site + Chrome extension). All user-facing strings are in English.
+    Privacy rule: no request or response carries text typed by users or HubSpot record values.
+    Public endpoints are marked with `security: []`; every other endpoint requires a session.
+servers:
+  - url: https://carecue.example.com/api
+    description: Production (Hostinger VPS, behind Caddy)
+  - url: http://localhost:8080/api
+    description: Local development
+
+security:
+  - webSession: []
+
+tags:
+  - name: auth
+  - name: accounts
+  - name: audits
+  - name: compliance
+  - name: guidance
+  - name: invitations
+  - name: playbooks
+  - name: extension
+
+paths:
+  /health:
+    get:
+      tags: [auth]
+      security: []
+      summary: Liveness check
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { type: object, properties: { status: { const: ok } } }
+
+  /auth/hubspot/start:
+    get:
+      tags: [auth]
+      security: []
+      summary: Start HubSpot OAuth (login and app install share this flow)
+      parameters:
+        - in: query
+          name: returnTo
+          schema: { type: string, pattern: '^/' }
+      responses:
+        '302': { description: Redirect to HubSpot authorization page (state cookie set) }
+
+  /auth/hubspot/callback:
+    get:
+      tags: [auth]
+      security: []
+      summary: HubSpot OAuth callback
+      description: |
+        Exchanges the code, stores the app tokens for the portal (installs it on first time),
+        identifies the HubSpot user, accepts matching invitations, opens a web session and
+        queues the install audit when the portal is new (FR-013a).
+      parameters:
+        - { in: query, name: code, required: true, schema: { type: string } }
+        - { in: query, name: state, required: true, schema: { type: string } }
+      responses:
+        '302': { description: Redirect to the admin site with the session cookie set }
+        '400': { $ref: '#/components/responses/Error' }
+
+  /auth/logout:
+    post:
+      tags: [auth]
+      summary: Close the web session and revoke the user's extension sessions
+      responses:
+        '204': { description: Logged out }
+
+  /auth/extension-token:
+    post:
+      tags: [auth]
+      summary: Issue an extension token for the logged-in user
+      description: The admin site hands this token to the extension (see extension-messages.md).
+      responses:
+        '201':
+          description: Token issued (shown once)
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [token, expiresAt]
+                properties:
+                  token: { type: string }
+                  expiresAt: { type: string, format: date-time }
+
+  /me:
+    get:
+      tags: [accounts]
+      summary: Current user and the connected accounts they can use (FR-006a, FR-007d)
+      responses:
+        '200':
+          description: User and accounts
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Me' }
+        '401': { $ref: '#/components/responses/Error' }
+
+  /accounts/{portalId}/classifications:
+    parameters: [{ $ref: '#/components/parameters/PortalId' }]
+    get:
+      tags: [accounts]
+      summary: List property classifications (super admin)
+      responses:
+        '200':
+          description: Classifications
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/Classification' } }
+        '403': { $ref: '#/components/responses/Error' }
+  /accounts/{portalId}/classifications/{objectType}/{propertyName}:
+    parameters:
+      - { $ref: '#/components/parameters/PortalId' }
+      - { $ref: '#/components/parameters/ObjectType' }
+      - { in: path, name: propertyName, required: true, schema: { type: string } }
+    put:
+      tags: [accounts]
+      summary: Create or update a classification (FR-008)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ClassificationInput' }
+      responses:
+        '200':
+          description: Saved
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Classification' }
+        '422': { $ref: '#/components/responses/Error' }
+    delete:
+      tags: [accounts]
+      summary: Remove a classification
+      responses:
+        '204': { description: Removed }
+
+  /accounts/{portalId}/pipelines/{objectType}:
+    parameters:
+      - { $ref: '#/components/parameters/PortalId' }
+      - { $ref: '#/components/parameters/ObjectType' }
+    get:
+      tags: [guidance]
+      summary: Pipeline and stage definitions for notes and locks (metadata only)
+      responses:
+        '200':
+          description: Pipelines
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/Pipeline' } }
+
+  /accounts/{portalId}/audits:
+    parameters: [{ $ref: '#/components/parameters/PortalId' }]
+    post:
+      tags: [audits]
+      summary: Start a manual audit (FR-013)
+      responses:
+        '202':
+          description: Audit queued
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Audit' }
+        '409': { $ref: '#/components/responses/Error' }
+    get:
+      tags: [audits]
+      summary: Audit history (FR-017)
+      responses:
+        '200':
+          description: Audits, newest first
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/Audit' } }
+  /accounts/{portalId}/audits/{auditId}:
+    parameters:
+      - { $ref: '#/components/parameters/PortalId' }
+      - { in: path, name: auditId, required: true, schema: { type: string, format: uuid } }
+    get:
+      tags: [audits]
+      summary: Audit with its findings
+      parameters:
+        - { in: query, name: level, schema: { $ref: '#/components/schemas/Level' } }
+        - { in: query, name: objectType, schema: { $ref: '#/components/schemas/ObjectType' } }
+      responses:
+        '200':
+          description: Audit detail
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - { $ref: '#/components/schemas/Audit' }
+                  - type: object
+                    properties:
+                      findings: { type: array, items: { $ref: '#/components/schemas/Finding' } }
+  /accounts/{portalId}/audits/{auditId}/export:
+    parameters:
+      - { $ref: '#/components/parameters/PortalId' }
+      - { in: path, name: auditId, required: true, schema: { type: string, format: uuid } }
+    get:
+      tags: [audits]
+      summary: Export the audit report as CSV (FR-017)
+      responses:
+        '200':
+          description: CSV report
+          content:
+            text/csv: { schema: { type: string } }
+  /accounts/{portalId}/findings/{findingId}/convert:
+    parameters:
+      - { $ref: '#/components/parameters/PortalId' }
+      - { in: path, name: findingId, required: true, schema: { type: string, format: uuid } }
+    post:
+      tags: [audits]
+      summary: Turn a finding into a classification in one action (FR-016)
+      responses:
+        '201':
+          description: Classification created or updated
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Classification' }
+
+  /accounts/{portalId}/compliance:
+    parameters: [{ $ref: '#/components/parameters/PortalId' }]
+    get:
+      tags: [compliance]
+      summary: Compliance view - grade, trend and violations (FR-026 to FR-032)
+      parameters:
+        - { in: query, name: level, schema: { $ref: '#/components/schemas/Level' } }
+        - { in: query, name: source, schema: { $ref: '#/components/schemas/ViolationSource' } }
+        - { in: query, name: objectType, schema: { $ref: '#/components/schemas/ObjectType' } }
+        - { in: query, name: status, schema: { $ref: '#/components/schemas/ViolationStatus' } }
+      responses:
+        '200':
+          description: Compliance view
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ComplianceView' }
+              example:
+                grade: { score: 74, letter: C, openHigh: 1, openMedium: 2, openLow: 1, computedAt: '2026-12-08T15:00:00Z' }
+                previousGrade: { score: 59, letter: F, openHigh: 2, openMedium: 3, openLow: 1, computedAt: '2026-12-01T15:00:00Z' }
+                trend: []
+                lastAudit: { id: 6f1c1c3e-2a4b-4c55-9a1e-0c3f5b0f9a11, status: completed }
+                gradingNote: 'Score starts at 100: -15 per open high, -5 per medium, -1 per low. Guidance only; it does not certify HIPAA compliance.'
+                violations:
+                  - id: 0b8f1f6a-3a43-4d0e-9d0e-6c5c2f3e1b22
+                    source: audit
+                    ruleCode: PHI_NAME_NOT_SENSITIVE
+                    objectType: contacts
+                    propertyName: diagnosis_notes
+                    level: high
+                    status: open
+                    recommendation: 'Mark this property as sensitive or move the data to a protected property.'
+                    firstDetectedAt: '2026-12-01T15:00:00Z'
+                    lastDetectedAt: '2026-12-08T15:00:00Z'
+  /accounts/{portalId}/violations/{violationId}/accept:
+    parameters:
+      - { $ref: '#/components/parameters/PortalId' }
+      - { in: path, name: violationId, required: true, schema: { type: string, format: uuid } }
+    post:
+      tags: [compliance]
+      summary: Accept a risk with a justification (FR-029)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [justification]
+              properties:
+                justification: { type: string, minLength: 10, maxLength: 1000 }
+      responses:
+        '200':
+          description: Violation accepted; grade recalculated
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Violation' }
+        '409': { $ref: '#/components/responses/Error' }
+  /accounts/{portalId}/violations/{violationId}/reopen:
+    parameters:
+      - { $ref: '#/components/parameters/PortalId' }
+      - { in: path, name: violationId, required: true, schema: { type: string, format: uuid } }
+    post:
+      tags: [compliance]
+      summary: Reopen an accepted violation (FR-029)
+      responses:
+        '200':
+          description: Violation reopened; grade recalculated
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Violation' }
+
+  /accounts/{portalId}/notes:
+    parameters: [{ $ref: '#/components/parameters/PortalId' }]
+    get:
+      tags: [guidance]
+      summary: List process notes (FR-018)
+      responses:
+        '200':
+          description: Notes
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/ProcessNote' } }
+    post:
+      tags: [guidance]
+      summary: Create a process note
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ProcessNoteInput' }
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ProcessNote' }
+  /accounts/{portalId}/notes/{noteId}:
+    parameters:
+      - { $ref: '#/components/parameters/PortalId' }
+      - { in: path, name: noteId, required: true, schema: { type: string, format: uuid } }
+    put:
+      tags: [guidance]
+      summary: Update or (de)activate a note
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ProcessNoteInput' }
+      responses:
+        '200':
+          description: Updated
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ProcessNote' }
+    delete:
+      tags: [guidance]
+      summary: Delete a note
+      responses:
+        '204': { description: Deleted }
+
+  /accounts/{portalId}/locks:
+    parameters: [{ $ref: '#/components/parameters/PortalId' }]
+    get:
+      tags: [guidance]
+      summary: List field locks (FR-020)
+      responses:
+        '200':
+          description: Locks
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/FieldLock' } }
+    post:
+      tags: [guidance]
+      summary: Create a field lock
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/FieldLockInput' }
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/FieldLock' }
+        '422': { $ref: '#/components/responses/Error' }
+  /accounts/{portalId}/locks/{lockId}:
+    parameters:
+      - { $ref: '#/components/parameters/PortalId' }
+      - { in: path, name: lockId, required: true, schema: { type: string, format: uuid } }
+    put:
+      tags: [guidance]
+      summary: Update or (de)activate a lock
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/FieldLockInput' }
+      responses:
+        '200':
+          description: Updated
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/FieldLock' }
+    delete:
+      tags: [guidance]
+      summary: Delete a lock
+      responses:
+        '204': { description: Deleted }
+
+  /accounts/{portalId}/invitations:
+    parameters: [{ $ref: '#/components/parameters/PortalId' }]
+    get:
+      tags: [invitations]
+      summary: Pending and accepted invitations (FR-007c)
+      responses:
+        '200':
+          description: Invitations
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/Invitation' } }
+    post:
+      tags: [invitations]
+      summary: Invite a person to the extension by email
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email]
+              properties:
+                email: { type: string, format: email }
+      responses:
+        '201':
+          description: Invitation created and email sent
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Invitation' }
+        '409': { $ref: '#/components/responses/Error' }
+  /accounts/{portalId}/invitations/{invitationId}:
+    parameters:
+      - { $ref: '#/components/parameters/PortalId' }
+      - { in: path, name: invitationId, required: true, schema: { type: string, format: uuid } }
+    delete:
+      tags: [invitations]
+      summary: Revoke an invitation or access
+      responses:
+        '204': { description: Revoked }
+
+  /playbooks:
+    get:
+      tags: [playbooks]
+      summary: Search the user's playbook library (FR-022)
+      parameters:
+        - { in: query, name: q, schema: { type: string } }
+        - { in: query, name: tag, schema: { type: string } }
+      responses:
+        '200':
+          description: Playbooks
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/Playbook' } }
+    post:
+      tags: [playbooks]
+      summary: Create a playbook
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PlaybookInput' }
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Playbook' }
+  /playbooks/{playbookId}:
+    parameters:
+      - { in: path, name: playbookId, required: true, schema: { type: string, format: uuid } }
+    get:
+      tags: [playbooks]
+      summary: Get a playbook
+      responses:
+        '200':
+          description: Playbook
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Playbook' }
+    put:
+      tags: [playbooks]
+      summary: Update a playbook
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PlaybookInput' }
+      responses:
+        '200':
+          description: Updated
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Playbook' }
+    delete:
+      tags: [playbooks]
+      summary: Delete a playbook
+      responses:
+        '204': { description: Deleted }
+  /playbooks/{playbookId}/replication-check:
+    parameters:
+      - { in: path, name: playbookId, required: true, schema: { type: string, format: uuid } }
+    post:
+      tags: [playbooks]
+      summary: Check which required properties are missing in a target account (FR-023, FR-025)
+      description: Read-only. Never creates or changes anything in HubSpot.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [portalId]
+              properties:
+                portalId: { type: integer, format: int64 }
+      responses:
+        '200':
+          description: Check result
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [portalId, missing, present]
+                properties:
+                  portalId: { type: integer, format: int64 }
+                  present: { type: array, items: { $ref: '#/components/schemas/PropertyRef' } }
+                  missing: { type: array, items: { $ref: '#/components/schemas/PropertyRef' } }
+
+  /extension/config/{portalId}:
+    parameters: [{ $ref: '#/components/parameters/PortalId' }]
+    get:
+      tags: [extension]
+      security: [{ extensionToken: [] }]
+      summary: Guidance config the extension applies for one portal (FR-007)
+      description: Returns 403 with code `not_invited` or `not_installed` when access does not apply.
+      responses:
+        '200':
+          description: Config
+          headers:
+            ETag: { schema: { type: string } }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ExtensionConfig' }
+        '304': { description: Not modified }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+
+  /extension/events:
+    post:
+      tags: [extension]
+      security: [{ extensionToken: [] }]
+      summary: Anonymous usage events, batched (FR-012, FR-028)
+      description: |
+        The schema is closed (additionalProperties false); any extra field is rejected with 422.
+        Stored events carry no user, session, typed text or record value.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [portalId, events]
+              properties:
+                portalId: { type: integer, format: int64 }
+                events:
+                  type: array
+                  minItems: 1
+                  maxItems: 100
+                  items: { $ref: '#/components/schemas/UsageEventInput' }
+      responses:
+        '202': { description: Accepted }
+        '422': { $ref: '#/components/responses/Error' }
+
+components:
+  securitySchemes:
+    webSession:
+      type: apiKey
+      in: cookie
+      name: carecue_session
+    extensionToken:
+      type: http
+      scheme: bearer
+
+  parameters:
+    PortalId:
+      in: path
+      name: portalId
+      required: true
+      schema: { type: integer, format: int64 }
+    ObjectType:
+      in: path
+      name: objectType
+      required: true
+      schema: { $ref: '#/components/schemas/ObjectType' }
+
+  responses:
+    Error:
+      description: Error
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [code, message]
+            properties:
+              code: { type: string, examples: [unauthorized, forbidden, not_super_admin, not_invited, not_installed, audit_running, validation_failed] }
+              message: { type: string }
+
+  schemas:
+    ObjectType:
+      type: string
+      enum: [contacts, companies, deals, tickets]
+    Level:
+      type: string
+      enum: [high, medium, low]
+    ViolationSource:
+      type: string
+      enum: [audit, ignored_warning]
+    ViolationStatus:
+      type: string
+      enum: [open, resolved, accepted]
+    PropertyRef:
+      type: object
+      required: [objectType, name]
+      properties:
+        objectType: { $ref: '#/components/schemas/ObjectType' }
+        name: { type: string }
+    Me:
+      type: object
+      required: [user, accounts, installUrl]
+      properties:
+        user:
+          type: object
+          properties:
+            id: { type: string, format: uuid }
+            email: { type: string, format: email }
+        accounts:
+          type: array
+          items:
+            type: object
+            required: [portalId, name, role]
+            properties:
+              portalId: { type: integer, format: int64 }
+              name: { type: string }
+              role: { type: string, enum: [super_admin, invited] }
+        installUrl: { type: string, format: uri }
+    Classification:
+      allOf:
+        - $ref: '#/components/schemas/ClassificationInput'
+        - type: object
+          required: [id, objectType, propertyName, source, updatedAt]
+          properties:
+            id: { type: string, format: uuid }
+            objectType: { $ref: '#/components/schemas/ObjectType' }
+            propertyName: { type: string }
+            source: { type: string, enum: [manual, finding] }
+            updatedAt: { type: string, format: date-time }
+    ClassificationInput:
+      type: object
+      required: [status]
+      properties:
+        status: { type: string, enum: [protected, unprotected, misclassified] }
+        warningMessage: { type: string, maxLength: 280 }
+    Audit:
+      type: object
+      required: [id, trigger, status, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        trigger: { type: string, enum: [install, manual] }
+        status: { type: string, enum: [queued, running, completed, failed] }
+        propertyCount: { type: integer }
+        highCount: { type: integer }
+        mediumCount: { type: integer }
+        lowCount: { type: integer }
+        errorCode: { type: string }
+        createdAt: { type: string, format: date-time }
+        finishedAt: { type: string, format: date-time }
+    Finding:
+      type: object
+      required: [id, objectType, propertyName, ruleCode, level, explanation, recommendation]
+      properties:
+        id: { type: string, format: uuid }
+        objectType: { $ref: '#/components/schemas/ObjectType' }
+        propertyName: { type: string }
+        propertyLabel: { type: string }
+        ruleCode: { type: string, enum: [PHI_NAME_NOT_SENSITIVE, FREE_TEXT_PHI_PRONE, SENSITIVE_UNCLASSIFIED] }
+        level: { $ref: '#/components/schemas/Level' }
+        explanation: { type: string }
+        recommendation: { type: string }
+        classificationId: { type: [string, 'null'], format: uuid }
+    Grade:
+      type: object
+      required: [score, letter, openHigh, openMedium, openLow, computedAt]
+      properties:
+        score: { type: integer, minimum: 0, maximum: 100 }
+        letter: { type: string, enum: [A, B, C, D, F] }
+        openHigh: { type: integer }
+        openMedium: { type: integer }
+        openLow: { type: integer }
+        computedAt: { type: string, format: date-time }
+    Violation:
+      type: object
+      required: [id, source, ruleCode, objectType, propertyName, level, status, recommendation, firstDetectedAt, lastDetectedAt]
+      properties:
+        id: { type: string, format: uuid }
+        source: { $ref: '#/components/schemas/ViolationSource' }
+        ruleCode: { type: string }
+        objectType: { $ref: '#/components/schemas/ObjectType' }
+        propertyName: { type: string }
+        level: { $ref: '#/components/schemas/Level' }
+        status: { $ref: '#/components/schemas/ViolationStatus' }
+        occurrences30d: { type: integer }
+        recommendation: { type: string }
+        acceptedJustification: { type: string }
+        firstDetectedAt: { type: string, format: date-time }
+        lastDetectedAt: { type: string, format: date-time }
+        resolvedAt: { type: string, format: date-time }
+    ComplianceView:
+      type: object
+      required: [grade, trend, violations, gradingNote]
+      properties:
+        grade: { oneOf: [{ $ref: '#/components/schemas/Grade' }, { type: 'null' }] }
+        previousGrade: { oneOf: [{ $ref: '#/components/schemas/Grade' }, { type: 'null' }] }
+        trend: { type: array, items: { $ref: '#/components/schemas/Grade' } }
+        lastAudit: { $ref: '#/components/schemas/Audit' }
+        gradingNote: { type: string }
+        violations: { type: array, items: { $ref: '#/components/schemas/Violation' } }
+    Pipeline:
+      type: object
+      required: [id, label, stages]
+      properties:
+        id: { type: string }
+        label: { type: string }
+        stages:
+          type: array
+          items:
+            type: object
+            required: [id, label]
+            properties:
+              id: { type: string }
+              label: { type: string }
+    ProcessNoteInput:
+      type: object
+      required: [objectType, title, body, active]
+      properties:
+        objectType: { $ref: '#/components/schemas/ObjectType' }
+        pipelineId: { type: [string, 'null'] }
+        stageId: { type: [string, 'null'] }
+        title: { type: string, maxLength: 120 }
+        body: { type: string, maxLength: 2000, description: Limited Markdown, no HTML }
+        active: { type: boolean }
+    ProcessNote:
+      allOf:
+        - $ref: '#/components/schemas/ProcessNoteInput'
+        - type: object
+          required: [id, updatedAt]
+          properties:
+            id: { type: string, format: uuid }
+            updatedAt: { type: string, format: date-time }
+    FieldLockInput:
+      type: object
+      required: [objectType, propertyName, conditionType, message, active]
+      properties:
+        objectType: { $ref: '#/components/schemas/ObjectType' }
+        propertyName: { type: string }
+        conditionType: { type: string, enum: [property_has_value, property_equals, stage_is] }
+        conditionProperty: { type: string }
+        conditionValue: { type: string, maxLength: 200 }
+        pipelineId: { type: string }
+        stageId: { type: string }
+        message: { type: string, maxLength: 280 }
+        active: { type: boolean }
+    FieldLock:
+      allOf:
+        - $ref: '#/components/schemas/FieldLockInput'
+        - type: object
+          required: [id, health, updatedAt]
+          properties:
+            id: { type: string, format: uuid }
+            health: { type: string, enum: [valid, invalid] }
+            updatedAt: { type: string, format: date-time }
+    Invitation:
+      type: object
+      required: [id, email, status, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        email: { type: string, format: email }
+        status: { type: string, enum: [pending, accepted, revoked] }
+        createdAt: { type: string, format: date-time }
+        acceptedAt: { type: string, format: date-time }
+    PlaybookInput:
+      type: object
+      required: [name, goal, steps]
+      properties:
+        name: { type: string, maxLength: 120 }
+        goal: { type: string, maxLength: 500 }
+        triggerDescription: { type: string, maxLength: 500 }
+        steps:
+          type: array
+          minItems: 1
+          maxItems: 50
+          items:
+            type: object
+            required: [title]
+            properties:
+              title: { type: string, maxLength: 120 }
+              description: { type: string, maxLength: 1000 }
+        requiredProperties: { type: array, items: { $ref: '#/components/schemas/PropertyRef' } }
+        tags: { type: array, items: { type: string, maxLength: 40 } }
+        complianceNotes: { type: string, maxLength: 2000 }
+    Playbook:
+      allOf:
+        - $ref: '#/components/schemas/PlaybookInput'
+        - type: object
+          required: [id, createdAt, updatedAt]
+          properties:
+            id: { type: string, format: uuid }
+            createdAt: { type: string, format: date-time }
+            updatedAt: { type: string, format: date-time }
+    ExtensionConfig:
+      type: object
+      required: [portalId, version, classifications, notes, locks]
+      properties:
+        portalId: { type: integer, format: int64 }
+        version: { type: string, description: Changes whenever any config item changes }
+        classifications:
+          type: array
+          items:
+            type: object
+            required: [objectType, propertyName, status]
+            properties:
+              objectType: { $ref: '#/components/schemas/ObjectType' }
+              propertyName: { type: string }
+              status: { type: string, enum: [unprotected, misclassified] }
+              warningMessage: { type: string }
+        notes: { type: array, items: { $ref: '#/components/schemas/ProcessNote' } }
+        locks:
+          type: array
+          description: Only locks with health = valid and active = true
+          items: { $ref: '#/components/schemas/FieldLock' }
+    UsageEventInput:
+      type: object
+      additionalProperties: false
+      required: [type, objectType, occurredAt]
+      properties:
+        type: { type: string, enum: [warning_shown, warning_ignored_saved, note_shown, lock_shown] }
+        objectType: { $ref: '#/components/schemas/ObjectType' }
+        propertyName: { type: string, maxLength: 100, pattern: '^[a-z0-9_]+$' }
+        occurredAt: { type: string, format: date-time }
