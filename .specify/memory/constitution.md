@@ -4,11 +4,15 @@
 
 ### I. Privacidad en el navegador (NO NEGOCIABLE)
 
-- El texto que escriben las personas usuarias y los valores de los registros de HubSpot se analizan
-  solo en el navegador (extensión de Chrome). Nunca se envían al servidor.
+- El texto que las personas usuarias escriben en los registros de HubSpot y los valores de esos
+  registros se analizan solo en el navegador (extensión de Chrome). Nunca se envían al servidor.
 - El servidor, la base de datos, los logs, la telemetría y los mensajes de error MUST NOT contener
-  texto escrito por usuarios ni valores de registros. Solo se permiten metadatos no sensibles
-  (por ejemplo, el nombre interno de una propiedad, un tipo de evento o un conteo).
+  texto escrito en registros de HubSpot ni valores de registros. Solo se permiten metadatos no
+  sensibles (por ejemplo, el nombre interno de una propiedad, un tipo de evento o un conteo).
+- La configuración que las administradoras escriben en CareCue (notas de proceso, mensajes de aviso
+  y de bloqueo, valores de condición, playbooks y justificaciones) sí se guarda en el servidor. MUST
+  NOT contener información de salud, y el sitio web MUST analizarla en el navegador y avisar antes
+  de guardar si la detecta.
 - Las auditorías y cualquier lectura de la cuenta de HubSpot desde el servidor MUST limitarse a
   metadatos del esquema (nombre interno y etiqueta de la propiedad, tipo, grupo, objeto y si está
   marcada como sensible). Nunca se leen ni se guardan valores de registros.
@@ -102,4 +106,4 @@ entregar algo completo y probado.
   esta constitución como crítico. Una violación solo se acepta si queda justificada en
   "Complexity Tracking".
 
-**Version**: 1.1.0 | **Ratified**: 2026-12-08 | **Last Amended**: 2026-12-08
+**Version**: 1.1.1 | **Ratified**: 2026-12-08 | **Last Amended**: 2026-12-08

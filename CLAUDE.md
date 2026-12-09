@@ -19,7 +19,7 @@ Never write code that is not traced to a task in `tasks.md`. When a spec artifac
 - Delivery = branch + course form, no PR: `feature/entrega-1-lmam`, `feature/entrega-2-lmam`, `final-project-lmam`, each from the latest work.
 
 ## Rules
-- Text typed by users is analysed only in the browser. Never send typed text or HubSpot record values to the server; never store or log them.
+- Text typed into HubSpot records is analysed only in the browser. Never send that text or HubSpot record values to the server; never store or log them. Admin configuration written in CareCue (notes, messages, playbooks) may be stored but must not contain health data; the admin site warns before saving.
 - All data is synthetic (seed, fixtures, screenshots, video).
 - Docs in Spanish; code, comments and commits in English.
 - Use only test credentials; `.env` is never committed, `.env.example` keeps empty values.

@@ -73,6 +73,8 @@ que crear una app en HubSpot.
 
 Correcciones humanas: la IA generó la constitución v1.0.0 a partir del contexto del repositorio. Se corrigió el idioma (interfaz del producto en inglés, documentación en español), se añadió la auditoría de propiedades como cuarta funcionalidad y se fijaron la plataforma (VPS de Hostinger) y la integración (app de HubSpot propia). La IA convirtió la auditoría en una regla de privacidad: el servidor solo lee metadatos de propiedades, nunca valores (constitución v1.1.0). La IA propuso además que CareCue no certifica el cumplimiento; queda pendiente de validar.
 
+Enmienda v1.1.1 (aclaración): la regla "el texto que escriben los usuarios nunca se guarda" impedía guardar la configuración que escriben las administradoras (notas, mensajes, playbooks). Se acotó a lo que se escribe en los registros de HubSpot y se añadió que la configuración de CareCue sí se guarda, sin información de salud, y que el sitio web la analiza en el navegador y avisa antes de guardar si la detecta. El mismo cambio se aplicó en `CLAUDE.md`.
+
 **Prompt 3:** alcance de los playbooks (respuesta a la pregunta de `/speckit-specify`)
 
 ```
