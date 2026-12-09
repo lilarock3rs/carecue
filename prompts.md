@@ -62,9 +62,24 @@ y base de datos), el repositorio es público, todos los datos deben ser sintéti
 de salud no debe salir del navegador ni guardarse en el servidor.
 ```
 
-**Prompt 2:**
+**Prompt 2:** principios del proyecto (entrada de `/speckit-constitution`, después del primer borrador)
 
-**Prompt 3:**
+```
+Nuestra conversación será en español pero la aplicación estará en inglés. Olvidé otra
+funcionalidad: me gustaría que pudiese hacerse una auditoría leyendo solo los nombres de
+propiedades y mostrar riesgos de compliance. La plataforma será un VPS de Hostinger y tendremos
+que crear una app en HubSpot.
+```
+
+Correcciones humanas: la IA generó la constitución v1.0.0 a partir del contexto del repositorio. Se corrigió el idioma (interfaz del producto en inglés, documentación en español), se añadió la auditoría de propiedades como cuarta funcionalidad y se fijaron la plataforma (VPS de Hostinger) y la integración (app de HubSpot propia). La IA convirtió la auditoría en una regla de privacidad: el servidor solo lee metadatos de propiedades, nunca valores (constitución v1.1.0). La IA propuso además que CareCue no certifica el cumplimiento; queda pendiente de validar.
+
+**Prompt 3:** alcance de los playbooks (respuesta a la pregunta de `/speckit-specify`)
+
+```
+Duplicar los workflows es un feature futura.
+```
+
+Correcciones humanas: la especificación dejó abierta una sola pregunta, si "replicar un playbook en otra cuenta" significaba crear el workflow en HubSpot o usar una guía documentada. Se decidió que en el MVP el playbook es una guía con comprobación de propiedades faltantes (FR-023, FR-025) y que la duplicación automática queda fuera de alcance.
 
 ---
 

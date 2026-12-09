@@ -23,7 +23,7 @@ CareCue
 
 ### **0.3. Descripción breve del proyecto:**
 
-Capa de cumplimiento HIPAA y de guía de procesos dentro de HubSpot para organizaciones de salud. Se completará a partir de la especificación (`specs/`).
+CareCue es una extensión de Chrome con panel de administración que añade guía de HIPAA y de procesos dentro de HubSpot para organizaciones de salud. Avisa cuando alguien escribe información de salud en campos no protegidos, audita las propiedades de la cuenta para detectar riesgos de cumplimiento, guía al personal con notas y bloqueos según la pantalla y guarda playbooks reutilizables. La información de salud nunca sale del navegador. La interfaz del producto está en inglés.
 
 ### **0.4. URL del proyecto:**
 
@@ -46,9 +46,18 @@ https://github.com/lilarock3rs/carecue (público)
 
 > Propósito del producto. Qué valor aporta, qué soluciona, y para quién.
 
+Las organizaciones de salud que usan HubSpot tienen dos problemas: el personal registra información de salud en campos que no están protegidos (o en campos marcados por error como no sensibles), y muchas personas se pierden en HubSpot, lo que frena la adopción. CareCue es para la consultora de HubSpot que configura esas cuentas y para el personal que trabaja en ellas cada día. Aporta avisos en el momento en que se comete el error, un diagnóstico de riesgos de la cuenta sin tocar datos de pacientes e instrucciones de proceso en la pantalla donde se necesitan. CareCue orienta; no certifica el cumplimiento de HIPAA.
+
+Fuente: [`specs/001-carecue-mvp/spec.md`](specs/001-carecue-mvp/spec.md).
+
 ### **1.2. Características y funcionalidades principales:**
 
 > Enumera y describe las características y funcionalidades específicas que tiene el producto para satisfacer las necesidades identificadas.
+
+1. **Avisos sobre campos sensibles (P1).** En las vistas de contactos, empresas, negocios y tickets, la extensión marca con un icono los campos no protegidos o mal clasificados y avisa, antes de guardar, si el texto escrito parece información de salud (diagnósticos, medicamentos, números de historia clínica o de seguro, fechas de nacimiento con contexto clínico). El análisis ocurre solo en el navegador y el aviso no impide guardar.
+2. **Auditoría de propiedades (P2).** La consultora lanza una auditoría de una cuenta conectada. CareCue lee solo la definición de las propiedades (nombre, etiqueta, tipo, grupo, objeto y marca de sensible), nunca valores, y genera un informe con riesgos alto, medio y bajo, su explicación y su recomendación. Cada hallazgo se convierte en regla de aviso con una acción, y se guarda el historial de auditorías.
+3. **Notas de proceso y bloqueo de campos (P3).** La consultora asocia notas a un objeto, pipeline o etapa, y bloquea campos hasta que otros campos tengan valor o el registro llegue a una etapa. La extensión evalúa las condiciones en el navegador y explica qué falta.
+4. **Librería de playbooks (P4).** La consultora guarda la definición de workflows (objetivo, disparador, pasos, propiedades, etiquetas y notas de cumplimiento), los busca y prepara su réplica en otra cuenta: CareCue muestra la guía y las propiedades que faltan. La duplicación automática de workflows queda como funcionalidad futura.
 
 ### **1.3. Diseño y experiencia de usuario:**
 
@@ -110,11 +119,32 @@ https://github.com/lilarock3rs/carecue (público)
 
 > Documenta 3 de las historias de usuario principales utilizadas durante el desarrollo, teniendo en cuenta las buenas prácticas de producto al respecto.
 
-**Historia de Usuario 1**
+**Historia de Usuario 1: avisos sobre campos sensibles (P1)**
 
-**Historia de Usuario 2**
+Como usuario de HubSpot de una organización de salud, quiero ver qué campos no son seguros y recibir un aviso cuando escribo información de salud en uno de ellos, para no exponer datos de pacientes por error.
 
-**Historia de Usuario 3**
+Criterios de aceptación:
+- Dado un campo clasificado como no protegido, cuando abro un registro que lo muestra, entonces veo un icono de riesgo y una advertencia al pasar el cursor.
+- Dado un campo no protegido, cuando escribo un texto que parece información de salud, entonces veo un aviso en línea antes de guardar, con la acción recomendada.
+- Dado cualquier texto que escribo, cuando CareCue lo analiza, entonces el texto nunca sale del navegador ni se guarda.
+
+**Historia de Usuario 2: auditoría de propiedades (P2)**
+
+Como consultora de HubSpot, quiero auditar las propiedades de una cuenta sin leer datos de pacientes, para detectar riesgos de cumplimiento y configurar los avisos en minutos.
+
+Criterios de aceptación:
+- Dada una cuenta conectada, cuando lanzo una auditoría, entonces obtengo un informe con los riesgos ordenados por nivel (alto, medio, bajo), con explicación y recomendación.
+- Dada una propiedad cuyo nombre indica información de salud y que no está marcada como sensible, cuando se audita, entonces aparece como riesgo alto.
+- Dado un hallazgo, cuando lo convierto en regla, entonces la propiedad muestra el icono y el aviso de la historia 1.
+
+**Historia de Usuario 3: notas de proceso y bloqueo de campos (P3)**
+
+Como consultora, quiero dejar instrucciones en la pantalla adecuada y bloquear campos hasta que se completen los pasos previos, para que el personal siga el proceso sin perderse en HubSpot.
+
+Criterios de aceptación:
+- Dada una nota asociada a un contexto, cuando el usuario abre una pantalla de ese contexto, entonces ve la nota y puede contraerla.
+- Dado un campo bloqueado con una condición no cumplida, cuando el usuario intenta editarlo, entonces no puede y ve qué acción le falta.
+- Dado el mismo campo, cuando se cumple la condición, entonces se desbloquea sin recargar la página.
 
 ---
 
