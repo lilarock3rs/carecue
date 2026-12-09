@@ -207,6 +207,15 @@ HAZLO
 
 Correcciones humanas: el análisis encontró dos problemas críticos. El primero: la constitución v1.1.1 exige avisar antes de guardar configuración con información de salud, pero ningún requisito ni tarea lo cubría. El segundo: las páginas del sitio web, el worker y el popup de la extensión no tenían tests previos, y el principio IV obliga a escribirlos primero. Se aprobó aplicar todas las correcciones. Se añadieron FR-033 (componente `PhiGuard` en el sitio web) y FR-007e (detección de desinstalación), se acotaron FR-001, FR-002 y SC-001 al texto escrito en registros de HubSpot, y se sumaron 14 tareas (T115–T128) con tests del sitio web y de la extensión. El recálculo del rol al cambiar de cuenta y la medición de la vista de cumplimiento con 500 violaciones quedaron dentro de tareas existentes.
 
+**Prompt 2:** segunda pasada del análisis y correcciones
+
+```
+/speckit-analyze
+Aplica las correcciones, haz commit y push
+```
+
+Correcciones humanas: al revisar también los contratos, la segunda pasada encontró un problema crítico: `/health`, el inicio de sesión con HubSpot y la comprobación de réplica no tenían test de contrato. Encontró además que `GET /api/me` no devolvía las invitaciones pendientes que el sitio debe explicar. Se aprobó corregirlo: los tests de contrato pasan a T030 y T101, `Me` gana `pendingInvitations`, los tests de configuración de la extensión comprueban su contenido y el quickstart incluye escenarios para FR-033 y FR-007e.
+
 **Prompt 2:**
 
 **Prompt 3:**

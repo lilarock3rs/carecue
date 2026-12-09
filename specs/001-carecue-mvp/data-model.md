@@ -2,8 +2,8 @@
 
 **Feature**: `001-carecue-mvp` | **Fecha**: 2026-12-08 | **Base de datos**: PostgreSQL 16
 
-Regla general (constitución, principio I): ninguna tabla guarda texto escrito en registros de HubSpot ni valores
-de registros de HubSpot. Solo configuración, metadatos de propiedades, resultados de auditoría,
+Regla general (constitución, principio I): ninguna tabla guarda texto escrito en registros de HubSpot ni sus
+valores. Solo configuración, metadatos de propiedades, resultados de auditoría,
 eventos anónimos y datos de acceso. Todas las claves primarias son `uuid` salvo `hubspot_account`,
 que usa el ID de la cuenta de HubSpot. Todas las fechas son `timestamptz` en UTC.
 

@@ -635,6 +635,18 @@ components:
               portalId: { type: integer, format: int64 }
               name: { type: string }
               role: { type: string, enum: [super_admin, invited] }
+        pendingInvitations:
+          description: >-
+            Invitations for the user's email that could not be accepted yet. Only the account name
+            and a reason code; no HubSpot record data.
+          type: array
+          items:
+            type: object
+            required: [portalId, accountName, reason]
+            properties:
+              portalId: { type: integer, format: int64 }
+              accountName: { type: string }
+              reason: { type: string, enum: [no_hubspot_access] }
         installUrl: { type: string, format: uri }
     Classification:
       allOf:

@@ -40,7 +40,7 @@ admins pasa por `PhiGuard` antes de guardarse (principio I, FR-033).
 - [ ] T003 [P] Configure the Vitest workspace in `vitest.workspace.ts` covering `apps/api`, `apps/web`, `apps/extension` and `packages/*`
 - [ ] T004 [P] Create `.env.example` with empty values for `DATABASE_URL`, `APP_BASE_URL`, `HUBSPOT_CLIENT_ID`, `HUBSPOT_CLIENT_SECRET`, `HUBSPOT_REDIRECT_URI`, `HUBSPOT_SCOPES`, `HUBSPOT_OPTIONAL_SCOPES`, `TOKEN_ENCRYPTION_KEY`, `SESSION_SECRET`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM`, `EXTENSION_ID`
 - [ ] T005 [P] Create `infra/docker-compose.dev.yml` with `postgres:16` (volume, port 5432) and `axllent/mailpit` (ports 1025 and 8025)
-- [ ] T006 Scaffold the API package in `apps/api/package.json` and `apps/api/src/server.ts` (Fastify 5, Zod type provider, `GET /api/health` returning `{ "status": "ok" }`)
+- [ ] T006 Scaffold the API package in `apps/api/package.json` and `apps/api/src/server.ts` (Fastify 5, Zod type provider, `GET /api/health` returning `{ "status": "ok" }`) (its contract is covered by T030)
 - [ ] T007 [P] Scaffold the admin site in `apps/web/package.json`, `apps/web/index.html`, `apps/web/src/main.tsx` (React 19, Vite, React Router, TanStack Query; UI strings in English)
 - [ ] T008 [P] Scaffold the extension in `apps/extension/package.json` and `apps/extension/wxt.config.ts` (Manifest V3, `host_permissions` `https://app.hubspot.com/*` and the CareCue API origin, `externally_connectable.matches` only the CareCue site origins, permissions `storage`)
 - [ ] T009 [P] Scaffold the shared packages `packages/shared`, `packages/phi-detector`, `packages/compliance-core` (each with `package.json`, `src/index.ts`, `tsconfig.json`)
@@ -86,16 +86,16 @@ del acceso.
 - [ ] T029 Implement the access resolver and guards `requireSession`, `requireAccountAccess`, `requireSuperAdmin` in `apps/api/src/auth/access.ts` so T028 passes
 - [ ] T120 [P] Write the failing integration test `apps/api/tests/integration/uninstall.test.ts` (FR-007e): when the portal's installation check is older than 10 minutes, a request to `GET /api/me` or `GET /api/extension/config/{portalId}` refreshes the token via `POST /oauth/v1/token`; an `invalid_grant`/401 answer marks `hubspot_account.status = uninstalled`, removes the portal from `/api/me` and returns 403 `not_installed` to the extension; any other HubSpot call answered with 401 does the same
 - [ ] T121 Implement the installation check in `apps/api/src/auth/installation.ts` (at most once every 10 minutes per portal, through the allowlisted client) and call it from the access resolver in `apps/api/src/auth/access.ts`, so T120 passes
-- [ ] T030 [P] Write the failing contract tests `apps/api/tests/contract/auth.test.ts` for `GET /api/me`, `POST /api/auth/logout`, `POST /api/auth/extension-token`
-- [ ] T031 Implement `GET /api/me` (user, accounts with role, `installUrl`), `POST /api/auth/logout`, `POST /api/auth/extension-token` in `apps/api/src/accounts/me.routes.ts` so T030 passes
+- [ ] T030 [P] Write the failing contract tests `apps/api/tests/contract/auth.test.ts` for `GET /api/health` (public, `{ "status": "ok" }`), `GET /api/auth/hubspot/start` (public, 302 to HubSpot with `state` cookie; `returnTo` not matching `^/` → 422), `GET /api/auth/hubspot/callback` (public, 302 to the site; invalid `state` → 400), `GET /api/me` (including `pendingInvitations`), `POST /api/auth/logout`, `POST /api/auth/extension-token`; every response validated against `openapi.yaml`
+- [ ] T031 Implement `GET /api/me` (user, accounts with role, `installUrl`, `pendingInvitations` with account name and reason `no_hubspot_access`), `POST /api/auth/logout`, `POST /api/auth/extension-token` in `apps/api/src/accounts/me.routes.ts` so T030 passes
 - [ ] T032 [P] Write the failing tests `apps/api/tests/contract/invitations.test.ts` and `apps/api/tests/integration/invitations.test.ts`: only super admins invite, list and revoke; duplicate active invitation → 409; email sent to Mailpit contains only account name and site link
 - [ ] T033 Implement invitations in `apps/api/src/invitations/routes.ts` and the mailer in `apps/api/src/invitations/mailer.ts` (Nodemailer over SMTP) so T032 passes
 - [ ] T034 Implement the seed in `apps/api/prisma/seed.ts`: portals `90000001` and `90000002` (synthetic names), users `admin@example.com` and `staff@example.com`, one accepted invitation
 
 ### Configuración de la extensión (base)
 
-- [ ] T035 [P] Write the failing contract test `apps/api/tests/contract/extension-config.test.ts` for `GET /api/extension/config/{portalId}` (Bearer token; 401 without token; 403 `not_invited` / `not_installed`; `ETag` and 304)
-- [ ] T036 Implement `GET /api/extension/config/{portalId}` in `apps/api/src/extension/config.routes.ts` returning `{ portalId, version, classifications: [], notes: [], locks: [] }` with a `version` hash used as `ETag`, so T035 passes (stories fill the lists)
+- [ ] T035 [P] Write the failing contract test `apps/api/tests/contract/extension-config.test.ts` for `GET /api/extension/config/{portalId}` (Bearer token; 401 without token; 403 `not_invited` / `not_installed`; `ETag` and 304); with seeded classifications, notes and locks the body contains only `unprotected`/`misclassified` classifications, active notes and active valid locks, and `version` changes when any of them changes
+- [ ] T036 Implement `GET /api/extension/config/{portalId}` in `apps/api/src/extension/config.routes.ts` returning `{ portalId, version, classifications: [], notes: [], locks: [] }` with a `version` hash used as `ETag`, so the base part of T035 passes (stories fill the lists)
 
 ### Sitio web y extensión: armazón
 
@@ -133,7 +133,7 @@ texto (quickstart escenario 2).
 
 - [ ] T047 [P] [US1] Create the synthetic corpus `packages/phi-detector/tests/corpus/positive.json` and `negative.json` (at least 100 English texts each: diagnoses and conditions, medications, medical record numbers, insurance/member IDs, SSN, dates of birth with clinical context; negatives with similar words in non-clinical use)
 - [ ] T048 [P] [US1] Write the failing test `packages/phi-detector/tests/detector.test.ts`: recall ≥ 90 % on positives and false positive rate < 10 % on negatives (SC-002); input truncated to 5,000 characters
-- [ ] T049 [P] [US1] Write the failing contract test `apps/api/tests/contract/classifications.test.ts` for `GET/PUT/DELETE /api/accounts/{portalId}/classifications...` (super admin only; `status` `protected | unprotected | misclassified`; `warningMessage` max 280)
+- [ ] T049 [P] [US1] Write the failing contract test `apps/api/tests/contract/classifications.test.ts` for `GET/PUT/DELETE /api/accounts/{portalId}/classifications...` (super admin only; `status` `protected | unprotected | misclassified`; `warningMessage` max 280); a change is reflected in `GET /api/extension/config/{portalId}` with a new `version`
 - [ ] T050 [P] [US1] Write the failing contract test `apps/api/tests/contract/extension-events.test.ts`: `POST /api/extension/events` accepts valid batches (1 to 100 events), rejects any extra field with 422 (`additionalProperties: false`), rejects `propertyName` not matching `^[a-z0-9_]+$`, and stored rows have no user, session, text or value columns
 - [ ] T051 [P] [US1] Write the failing Playwright test `apps/extension/tests/e2e/privacy.spec.ts`: type synthetic PHI texts into unprotected fields, record every outgoing request of the extension and page, assert none contains any typed text (SC-001)
 - [ ] T052 [P] [US1] Write the failing Playwright test `apps/extension/tests/e2e/warnings.spec.ts`: icon and tooltip on `unprotected`/`misclassified` fields, inline warning within 1 s after typing stops (SC-003), no warning on `protected` fields, dismissing does not block saving (FR-011), missing field on the page does not break it
@@ -146,7 +146,7 @@ texto (quickstart escenario 2).
 - [ ] T054 [P] [US1] Implement the detector in `packages/phi-detector/src/patterns.ts`, `packages/phi-detector/src/terms.ts` and `packages/phi-detector/src/detect.ts` (returns only `{ matched: boolean, categories: string[] }`, never the matched text) so T048 passes
 - [ ] T123 [US1] Implement `PhiGuard` in `apps/web/src/components/PhiGuard.tsx` (wraps free-text inputs, runs `packages/phi-detector` on save, English warning with "Edit text" and "Save anyway") so T122 passes
 - [ ] T055 [US1] Implement classification routes in `apps/api/src/accounts/classifications.routes.ts` (super admin) so T049 passes
-- [ ] T056 [US1] Include classifications with status `unprotected` or `misclassified` (and their `warningMessage`) in `apps/api/src/extension/config.routes.ts`, bumping `version` on change
+- [ ] T056 [US1] Include classifications with status `unprotected` or `misclassified` (and their `warningMessage`) in `apps/api/src/extension/config.routes.ts`, bumping `version` on change, so the config part of T049 and T035 passes
 - [ ] T057 [US1] Implement `POST /api/extension/events` in `apps/api/src/extension/events.routes.ts` (requires access to the portal; stores only `event_type`, `object_type`, `property_name`, `occurred_at`) so T050 passes
 - [ ] T058 [P] [US1] Implement field location by internal property name in `apps/extension/src/hubspot-dom/fields.ts` (all selectors in this module; return null when not found)
 - [ ] T059 [P] [US1] Implement the field badge and tooltip in `apps/extension/src/ui/field-badge.ts` (English copy from `warningMessage` or a default)
@@ -231,7 +231,7 @@ nota y desbloquear el campo al cumplir la condición sin recargar (quickstart es
 
 ### Tests for User Story 4 ⚠️
 
-- [ ] T089 [P] [US4] Write the failing contract test `apps/api/tests/contract/guidance.test.ts` for notes and locks CRUD and `GET /api/accounts/{portalId}/pipelines/{objectType}` (`title` max 120, `body` max 2,000 limited Markdown without HTML, lock `message` max 280, `conditionValue` max 200; required fields per `conditionType`: `property_has_value` → `conditionProperty`, `property_equals` → `conditionProperty` and `conditionValue`, `stage_is` → `pipelineId` and `stageId`)
+- [ ] T089 [P] [US4] Write the failing contract test `apps/api/tests/contract/guidance.test.ts` for notes and locks CRUD and `GET /api/accounts/{portalId}/pipelines/{objectType}` (`title` max 120, `body` max 2,000 limited Markdown without HTML, lock `message` max 280, `conditionValue` max 200; required fields per `conditionType`: `property_has_value` → `conditionProperty`, `property_equals` → `conditionProperty` and `conditionValue`, `stage_is` → `pipelineId` and `stageId`); changes to notes and locks are reflected in `GET /api/extension/config/{portalId}` with a new `version`, and inactive or invalid ones are excluded
 - [ ] T090 [P] [US4] Write the failing unit tests `apps/extension/tests/unit/guidance.test.ts`: most specific note wins (stage > pipeline > object); lock conditions evaluated from values read in the page and never sent anywhere; invalid locks ignored
 - [ ] T091 [P] [US4] Write the failing integration test `apps/api/tests/integration/lock-health.test.ts`: when an audit no longer finds the locked property or the condition property, the lock becomes `health = invalid` and is excluded from the extension config
 - [ ] T092 [P] [US4] Write the failing Playwright test `apps/extension/tests/e2e/notes-locks.spec.ts`: note shown and collapsible on the deal fixture; locked field not editable with the missing action shown; unlocks without reload when the condition is met; `note_shown` and `lock_shown` events carry no values
@@ -242,7 +242,7 @@ nota y desbloquear el campo al cumplir la condición sin recargar (quickstart es
 - [ ] T093 [US4] Add `process_note` and `field_lock` (`condition_type` `property_has_value | property_equals | stage_is`; `health` `valid | invalid`) to `apps/api/prisma/schema.prisma` with a migration
 - [ ] T094 [US4] Implement notes, locks and pipelines routes in `apps/api/src/guidance/routes.ts` (super admin; Markdown sanitized; pipelines via the allowlisted client) so T089 passes
 - [ ] T095 [US4] Implement lock health checks in `apps/api/src/guidance/lock-health.ts`, called when an audit completes, so T091 passes
-- [ ] T096 [US4] Include active notes and active valid locks in `apps/api/src/extension/config.routes.ts`
+- [ ] T096 [US4] Include active notes and active valid locks in `apps/api/src/extension/config.routes.ts`, so the config part of T089 passes
 - [ ] T097 [P] [US4] Implement note selection and lock evaluation in `apps/extension/src/guidance/notes.ts` and `apps/extension/src/guidance/locks.ts` so T090 passes
 - [ ] T098 [P] [US4] Implement the note panel and lock overlay in `apps/extension/src/ui/note-panel.ts` and `apps/extension/src/ui/lock-overlay.ts` (English copy, collapsible)
 - [ ] T099 [US4] Wire notes and locks into `apps/extension/entrypoints/hubspot.content.ts` (re-evaluate on field changes, emit `note_shown` and `lock_shown`) so T092 passes
@@ -262,7 +262,7 @@ faltan y no crea nada en HubSpot.
 
 ### Tests for User Story 5 ⚠️
 
-- [ ] T101 [P] [US5] Write the failing contract test `apps/api/tests/contract/playbooks.test.ts` for CRUD and search (`name` max 120, `goal` max 500, `steps` 1 to 50 with `title` max 120 and `description` max 1,000, `tags` max 40 characters each, `complianceNotes` max 2,000); a user only sees their own playbooks
+- [ ] T101 [P] [US5] Write the failing contract test `apps/api/tests/contract/playbooks.test.ts` for CRUD and search (`name` max 120, `goal` max 500, `steps` 1 to 50 with `title` max 120 and `description` max 1,000, `tags` max 40 characters each, `complianceNotes` max 2,000); a user only sees their own playbooks; `POST /api/playbooks/{playbookId}/replication-check` response validated against `openapi.yaml` (`present`, `missing`; 403 without access to the target portal)
 - [ ] T102 [P] [US5] Write the failing integration test `apps/api/tests/integration/replication-check.test.ts`: returns `present` and `missing` for the target portal using metadata only, requires access to the target portal, and the HubSpot mock records zero write requests (FR-025)
 - [ ] T128 [P] [US5] Write the failing Playwright test `apps/web/tests/e2e/playbooks.spec.ts`: create, edit and delete a playbook; search by name and tag; replication check dialog shows missing properties for the target account; PhiGuard warning on goal, steps and compliance notes
 
@@ -270,7 +270,7 @@ faltan y no crea nada en HubSpot.
 
 - [ ] T103 [US5] Add `playbook` (`steps` jsonb; `required_properties` jsonb; `tags` text[] with GIN index; `owner_id` FK) to `apps/api/prisma/schema.prisma` with a migration
 - [ ] T104 [US5] Implement playbook routes and search in `apps/api/src/playbooks/routes.ts` so T101 passes
-- [ ] T105 [US5] Implement the replication check in `apps/api/src/playbooks/replication-check.ts` (latest `property_snapshot`, or a live metadata read when none exists) so T102 passes
+- [ ] T105 [US5] Implement the replication check in `apps/api/src/playbooks/replication-check.ts` (latest `property_snapshot`, or a live metadata read when none exists) so T102 and the replication-check part of T101 pass
 - [ ] T106 [US5] Implement the playbook pages in `apps/web/src/routes/playbooks/index.tsx` (search by name or tag), `apps/web/src/routes/playbooks/[playbookId].tsx` (view, edit, guide) and the replication check dialog with a target account picker; `PhiGuard` on goal, step descriptions and compliance notes; so T128 passes
 
 **Checkpoint**: las 5 historias funcionan.

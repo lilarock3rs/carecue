@@ -44,7 +44,7 @@ Cada escenario indica la historia y el resultado esperado. Los detalles de datos
 3. **Esperado**: el usuario completa el flujo y `/api/me` lo identifica. Si HubSpot lo bloquea, se
    activa el plan B (enlace por correo) y se registra con `/speckit-clarify`.
 
-### 1. Acceso, roles e invitaciones (FR-005 a FR-007d)
+### 1. Acceso, roles e invitaciones (FR-005 a FR-007e)
 
 1. Iniciar sesión con un usuario sin cuentas conectadas → el sitio explica que la cuenta debe tener la
    app instalada y muestra el enlace de instalación.
@@ -55,6 +55,12 @@ Cada escenario indica la historia y el resultado esperado. Los detalles de datos
    configuración.
 5. Abrir en el navegador la cuenta 2 (sin invitación) → la extensión muestra `not_invited` o
    `not_installed`.
+6. Invitar un correo cuyo usuario de HubSpot no tiene acceso a la cuenta e iniciar sesión con él → el
+   sitio muestra la invitación pendiente con el motivo.
+7. Desinstalar la app de la cuenta 2 en HubSpot → como máximo 10 minutos después, la cuenta desaparece
+   del sitio y la extensión muestra `not_installed` (FR-007e).
+8. Escribir un mensaje de aviso con un texto sintético de diagnóstico en la página de
+   clasificaciones → el sitio avisa antes de guardar; "Edit text" permite corregirlo (FR-033).
 
 ### 2. Avisos sobre campos sensibles (US1, SC-001 a SC-003)
 
@@ -84,6 +90,8 @@ Cada escenario indica la historia y el resultado esperado. Los detalles de datos
 1. Crear una nota para negocios en una etapa → aparece al abrir un negocio en esa etapa.
 2. Bloquear un campo hasta que otro tenga valor → bloqueado con mensaje; se desbloquea al rellenar el
    otro campo, sin recargar.
+3. Escribir en el cuerpo de una nota un texto sintético con un medicamento → el sitio avisa antes de
+   guardar (FR-033).
 
 ### 6. Playbooks (US5)
 
