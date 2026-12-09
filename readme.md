@@ -23,7 +23,7 @@ CareCue
 
 ### **0.3. Descripción breve del proyecto:**
 
-CareCue es una extensión de Chrome con panel de administración que añade guía de HIPAA y de procesos dentro de HubSpot para organizaciones de salud. Avisa cuando alguien escribe información de salud en campos no protegidos, audita las propiedades de la cuenta para detectar riesgos de cumplimiento, guía al personal con notas y bloqueos según la pantalla y guarda playbooks reutilizables. La información de salud nunca sale del navegador. La interfaz del producto está en inglés.
+CareCue es una extensión de Chrome con panel de administración que añade guía de HIPAA y de procesos dentro de HubSpot para organizaciones de salud. Avisa cuando alguien escribe información de salud en campos no protegidos, audita las propiedades de la cuenta para detectar riesgos de cumplimiento, lista las violaciones con su nivel y le da una calificación a la cuenta, guía al personal con notas y bloqueos según la pantalla y guarda playbooks reutilizables. La información de salud nunca sale del navegador. La interfaz del producto está en inglés.
 
 ### **0.4. URL del proyecto:**
 
@@ -56,8 +56,9 @@ Fuente: [`specs/001-carecue-mvp/spec.md`](specs/001-carecue-mvp/spec.md).
 
 1. **Avisos sobre campos sensibles (P1).** En las vistas de contactos, empresas, negocios y tickets, la extensión marca con un icono los campos no protegidos o mal clasificados y avisa, antes de guardar, si el texto escrito parece información de salud (diagnósticos, medicamentos, números de historia clínica o de seguro, fechas de nacimiento con contexto clínico). El análisis ocurre solo en el navegador y el aviso no impide guardar.
 2. **Auditoría de propiedades (P2).** La consultora lanza una auditoría de una cuenta conectada. CareCue lee solo la definición de las propiedades (nombre, etiqueta, tipo, grupo, objeto y marca de sensible), nunca valores, y genera un informe con riesgos alto, medio y bajo, su explicación y su recomendación. Cada hallazgo se convierte en regla de aviso con una acción, y se guarda el historial de auditorías.
-3. **Notas de proceso y bloqueo de campos (P3).** La consultora asocia notas a un objeto, pipeline o etapa, y bloquea campos hasta que otros campos tengan valor o el registro llegue a una etapa. La extensión evalúa las condiciones en el navegador y explica qué falta.
-4. **Librería de playbooks (P4).** La consultora guarda la definición de workflows (objetivo, disparador, pasos, propiedades, etiquetas y notas de cumplimiento), los busca y prepara su réplica en otra cuenta: CareCue muestra la guía y las propiedades que faltan. La duplicación automática de workflows queda como funcionalidad futura.
+3. **Panel de violaciones y calificación (P3).** Por cada cuenta, una vista lista las violaciones de cumplimiento con su nivel (alto, medio, bajo), origen, propiedad, fecha y recomendación, y muestra una calificación de A a F con puntuación de 0 a 100 y su tendencia. Las violaciones salen de los hallazgos de auditoría y de los avisos de información de salud ignorados antes de guardar, contados por propiedad y sin el texto ni el usuario. La consultora puede aceptar un riesgo con justificación; las violaciones se resuelven solas cuando una nueva auditoría ya no las detecta.
+4. **Notas de proceso y bloqueo de campos (P4).** La consultora asocia notas a un objeto, pipeline o etapa, y bloquea campos hasta que otros campos tengan valor o el registro llegue a una etapa. La extensión evalúa las condiciones en el navegador y explica qué falta.
+5. **Librería de playbooks (P5).** La consultora guarda la definición de workflows (objetivo, disparador, pasos, propiedades, etiquetas y notas de cumplimiento), los busca y prepara su réplica en otra cuenta: CareCue muestra la guía y las propiedades que faltan. La duplicación automática de workflows queda como funcionalidad futura.
 
 ### **1.3. Diseño y experiencia de usuario:**
 
@@ -137,14 +138,14 @@ Criterios de aceptación:
 - Dada una propiedad cuyo nombre indica información de salud y que no está marcada como sensible, cuando se audita, entonces aparece como riesgo alto.
 - Dado un hallazgo, cuando lo convierto en regla, entonces la propiedad muestra el icono y el aviso de la historia 1.
 
-**Historia de Usuario 3: notas de proceso y bloqueo de campos (P3)**
+**Historia de Usuario 3: panel de violaciones y calificación (P3)**
 
-Como consultora, quiero dejar instrucciones en la pantalla adecuada y bloquear campos hasta que se completen los pasos previos, para que el personal siga el proceso sin perderse en HubSpot.
+Como consultora de HubSpot, quiero ver en un solo lugar las violaciones de cumplimiento de una cuenta con su nivel y una calificación, para priorizar qué corregir y mostrarle al cliente cómo mejora.
 
 Criterios de aceptación:
-- Dada una nota asociada a un contexto, cuando el usuario abre una pantalla de ese contexto, entonces ve la nota y puede contraerla.
-- Dado un campo bloqueado con una condición no cumplida, cuando el usuario intenta editarlo, entonces no puede y ve qué acción le falta.
-- Dado el mismo campo, cuando se cumple la condición, entonces se desbloquea sin recargar la página.
+- Dada una cuenta auditada, cuando abro la vista de cumplimiento, entonces veo las violaciones abiertas ordenadas por nivel y puedo filtrarlas por nivel, origen y objeto.
+- Dadas las violaciones abiertas, cuando se calcula la calificación, entonces la puntuación parte de 100 y resta 15 por cada alta, 5 por cada media y 1 por cada baja, con la letra correspondiente (A ≥ 90, B ≥ 80, C ≥ 70, D ≥ 60, F < 60).
+- Dada una violación, cuando la marco como riesgo aceptado con una justificación, entonces deja de restar pero sigue visible con ese estado.
 
 ---
 

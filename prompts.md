@@ -157,7 +157,14 @@ Correcciones humanas: la especificación dejó abierta una sola pregunta, si "re
 
 ### 5. Historias de Usuario
 
-**Prompt 1:**
+**Prompt 1:** nueva historia de usuario sobre la especificación ya escrita
+
+```
+Me faltó algo: un lugar donde liste las violaciones de compliance en la app, con el nivel, y que le
+dé un grade.
+```
+
+Correcciones humanas: la petición se añadió como historia 3 (P3), y las notas de proceso y los playbooks bajaron a P4 y P5; el MVP queda en 5 funcionalidades, el máximo que permite la constitución. La IA propuso los detalles que la petición no fijaba: las violaciones salen de los hallazgos de auditoría y de los avisos ignorados (sin texto ni usuario), la calificación va de 0 a 100 con letra de A a F (alta resta 15, media 5, baja 1) y la vista vive en el panel de administración. Quedan para validar en `/speckit-clarify`.
 
 **Prompt 2:**
 

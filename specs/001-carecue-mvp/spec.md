@@ -12,7 +12,8 @@ una advertencia los campos no protegidos o mal marcados como no sensibles, y avi
 escribe información de salud donde no debe; (2) permita dejar notas de proceso según la pantalla y
 bloquear campos hasta completar ciertas acciones; (3) tenga una librería de playbooks para guardar
 workflows y replicarlos en otras cuentas; (4) haga auditorías leyendo solo los nombres de las
-propiedades y muestre los riesgos de cumplimiento. Restricciones: MVP de curso, repositorio público,
+propiedades y muestre los riesgos de cumplimiento; (5) tenga un lugar en la app que liste las
+violaciones de cumplimiento con su nivel y le dé una calificación a la cuenta. Restricciones: MVP de curso, repositorio público,
 datos sintéticos, la información de salud no sale del navegador ni se guarda en el servidor; la
 aplicación estará en inglés."
 
@@ -89,7 +90,43 @@ según lo esperado y que ninguna petición lee valores de registros.
 
 ---
 
-### User Story 3 - Notas de proceso según la pantalla y bloqueo de campos (Priority: P3)
+### User Story 3 - Panel de violaciones de cumplimiento con calificación (Priority: P3)
+
+La consultora abre en el panel de administración la vista de cumplimiento de una cuenta. Ve una
+lista de las violaciones de cumplimiento abiertas, cada una con su nivel (alto, medio o bajo), su
+origen, la propiedad afectada, la fecha en que se detectó y la recomendación. Arriba ve la
+calificación de la cuenta (una letra de A a F y una puntuación de 0 a 100) y cómo ha cambiado desde
+la auditoría anterior. Las violaciones salen de dos fuentes, siempre sin datos de pacientes: los
+hallazgos de la auditoría (historia 2) y los avisos de información de salud que el personal ignoró
+antes de guardar (historia 1), contados por propiedad. La consultora puede marcar una violación como
+riesgo aceptado, con una justificación; las violaciones se cierran solas cuando una nueva auditoría
+ya no las detecta.
+
+**Why this priority**: convierte los hallazgos en un estado de cumplimiento fácil de entender y de
+presentar al cliente, y permite seguir la mejora en el tiempo; depende de las historias 1 y 2.
+
+**Independent Test**: con una cuenta de prueba auditada y eventos de aviso sintéticos, abrir la vista
+de cumplimiento y comprobar que la lista, los niveles y la calificación coinciden con lo esperado
+según las reglas de cálculo.
+
+**Acceptance Scenarios**:
+
+1. **Given** una cuenta auditada, **When** la consultora abre la vista de cumplimiento, **Then** ve
+   las violaciones abiertas ordenadas por nivel y puede filtrarlas por nivel, origen y objeto.
+2. **Given** las violaciones abiertas de una cuenta, **When** se calcula la calificación, **Then** la
+   puntuación y la letra siguen las reglas definidas y se muestran con la fecha del cálculo.
+3. **Given** una violación abierta, **When** la consultora la marca como riesgo aceptado con una
+   justificación, **Then** deja de restar en la calificación pero sigue visible en la lista con ese
+   estado.
+4. **Given** una nueva auditoría que ya no detecta una violación, **When** termina, **Then** la
+   violación pasa a resuelta y la calificación se recalcula.
+5. **Given** un aviso de información de salud que un usuario ignoró y guardó, **When** la consultora
+   revisa la lista, **Then** ve una violación para esa propiedad con el número de veces y el periodo,
+   sin el texto escrito, sin el valor y sin identificar al usuario.
+
+---
+
+### User Story 4 - Notas de proceso según la pantalla y bloqueo de campos (Priority: P4)
 
 La consultora define notas de proceso asociadas a una pantalla o contexto de HubSpot (por ejemplo,
 la vista de un negocio en una etapa concreta del pipeline). Cuando un usuario llega a esa pantalla,
@@ -98,7 +135,7 @@ cumpla una condición (por ejemplo, que otro campo requerido tenga valor); mient
 campo aparece bloqueado con un mensaje que explica qué falta.
 
 **Why this priority**: ataca el problema de adopción, pero no evita exposición de información de
-salud; por eso va después de las historias 1 y 2.
+salud ni mide el cumplimiento; por eso va después de las historias 1 a 3.
 
 **Independent Test**: configurar una nota y un bloqueo para una pantalla de una cuenta de prueba,
 abrirla como usuario y comprobar que la nota aparece y que el campo se desbloquea al cumplir la
@@ -117,7 +154,7 @@ condición.
 
 ---
 
-### User Story 4 - Librería de playbooks reutilizables (Priority: P4)
+### User Story 5 - Librería de playbooks reutilizables (Priority: P5)
 
 La consultora guarda en una librería playbooks: la descripción de un workflow de HubSpot (objetivo,
 disparador, pasos y propiedades que usa) con etiquetas y notas de cumplimiento. Puede buscarlos,
@@ -160,6 +197,9 @@ HubSpot.
   el navegador y lo indica.
 - Una cuenta tiene miles de propiedades: la auditoría termina y el informe se puede filtrar por
   objeto y nivel de riesgo.
+- Una cuenta conectada que aún no se ha auditado: la vista de cumplimiento no muestra calificación y
+  ofrece lanzar la primera auditoría.
+- Todas las violaciones están resueltas o aceptadas: la calificación es 100 (A) y la vista lo indica.
 - Una condición de bloqueo hace referencia a una propiedad que ya no existe: el bloqueo se desactiva
   y se señala a la consultora en el panel.
 
@@ -215,7 +255,29 @@ HubSpot.
 - **FR-017**: CareCue MUST guardar el historial de auditorías por cuenta (fecha, resumen y hallazgos)
   y permitir exportar un informe.
 
-**Notas de proceso y bloqueos (US3)**
+**Violaciones y calificación (US3)**
+
+- **FR-026**: El panel de administración MUST tener, por cada cuenta conectada, una vista de
+  cumplimiento que liste las violaciones con nivel (alto, medio, bajo), origen (auditoría o aviso
+  ignorado), propiedad, fecha de detección, estado y recomendación.
+- **FR-027**: Cada hallazgo de auditoría MUST generar una violación abierta con el mismo nivel; si
+  una auditoría posterior ya no lo detecta, la violación MUST pasar a resuelta.
+- **FR-028**: La extensión MUST registrar como evento anónimo cuando un usuario guarda un campo
+  después de ignorar un aviso de información de salud (solo propiedad, cuenta y fecha), y CareCue
+  MUST agrupar esos eventos en una violación por propiedad con el número de veces en los últimos
+  30 días.
+- **FR-029**: La consultora MUST poder marcar una violación como riesgo aceptado con una
+  justificación obligatoria, y reabrirla.
+- **FR-030**: CareCue MUST calcular una calificación por cuenta: una puntuación de 0 a 100 que parte
+  de 100 y resta por cada violación abierta (alta 15, media 5, baja 1, con mínimo 0), y una letra
+  (A: 90–100, B: 80–89, C: 70–79, D: 60–69, F: menos de 60). Los riesgos aceptados y las violaciones
+  resueltas no restan.
+- **FR-031**: La calificación MUST recalcularse al terminar cada auditoría y cada vez que cambia el
+  estado de una violación, y CareCue MUST guardar su historial para mostrar la tendencia.
+- **FR-032**: La vista de cumplimiento MUST explicar cómo se calcula la calificación y recordar que
+  es orientativa y no certifica el cumplimiento de HIPAA.
+
+**Notas de proceso y bloqueos (US4)**
 
 - **FR-018**: La consultora MUST poder crear, editar, activar y desactivar notas de proceso asociadas
   a un contexto: tipo de objeto y, opcionalmente, pipeline y etapa.
@@ -226,7 +288,7 @@ HubSpot.
 - **FR-021**: La extensión MUST evaluar las condiciones de bloqueo en el navegador y mostrar qué falta
   para desbloquear el campo.
 
-**Librería de playbooks (US4)**
+**Librería de playbooks (US5)**
 
 - **FR-022**: La consultora MUST poder crear, editar, etiquetar, buscar y eliminar playbooks.
 - **FR-023**: Al replicar un playbook en otra cuenta, CareCue MUST comprobar qué propiedades del
@@ -246,12 +308,17 @@ HubSpot.
 - **Auditoría**: ejecución sobre una cuenta en una fecha, con su resumen.
 - **Hallazgo**: riesgo detectado en una auditoría sobre una propiedad: nivel, explicación,
   recomendación y si se convirtió en clasificación.
+- **Violación de cumplimiento**: riesgo abierto, resuelto o aceptado en una cuenta: nivel, origen
+  (hallazgo de auditoría o avisos ignorados), propiedad, fechas, número de ocurrencias si aplica y
+  justificación si se aceptó.
+- **Calificación de cumplimiento**: puntuación y letra de una cuenta en un momento dado, con el
+  número de violaciones abiertas por nivel.
 - **Nota de proceso**: texto de instrucciones asociado a un contexto de pantalla.
 - **Bloqueo de campo**: propiedad bloqueada, su condición de desbloqueo y el mensaje para el usuario.
 - **Playbook**: definición reutilizable de un workflow (objetivo, disparador, pasos, propiedades que
   usa, etiquetas y notas de cumplimiento).
-- **Evento de uso**: registro anónimo de que se mostró un aviso, una nota o un bloqueo; sin texto
-  escrito ni valores.
+- **Evento de uso**: registro anónimo de que se mostró un aviso, una nota o un bloqueo, o de que se
+  guardó un campo tras ignorar un aviso; sin texto escrito, sin valores y sin identificar al usuario.
 
 ## Success Criteria *(mandatory)*
 
@@ -270,6 +337,10 @@ HubSpot.
   hallazgos, una nota y un bloqueo) en menos de 15 minutos.
 - **SC-007**: En la demo, un usuario nuevo completa un proceso guiado por notas y bloqueos sin ayuda
   externa en el primer intento.
+- **SC-008**: La consultora identifica las tres violaciones más graves de una cuenta y su
+  calificación en menos de 1 minuto desde que abre el panel.
+- **SC-009**: Con un conjunto de violaciones sintéticas de prueba, la calificación coincide en el
+  100 % de los casos con el cálculo esperado.
 
 ## Assumptions
 
@@ -282,6 +353,9 @@ HubSpot.
   hechos por importaciones, integraciones o la API de HubSpot. Esto se comunica en la interfaz.
 - Las vistas cubiertas en el MVP son las de registro de contactos, empresas, negocios y tickets.
 - Todas las cuentas de HubSpot de la demo son cuentas de prueba con datos sintéticos.
+- La vista de cumplimiento vive en el panel de administración de CareCue, no dentro de HubSpot.
+- Las reglas de cálculo de la calificación (pesos y cortes de letra) son un punto de partida para el
+  MVP y pueden ajustarse en la clarificación.
 - Quedan fuera del alcance: creación o duplicación automática de workflows en HubSpot a partir de
   un playbook (funcionalidad futura), firma de acuerdos de asociado comercial (BAA), cifrado de datos dentro
   de HubSpot, informes de cumplimiento con valor legal y cuentas de usuario para el personal de la
