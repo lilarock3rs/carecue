@@ -48,3 +48,6 @@ content script y solo sale de él el resultado: tipo de evento, objeto y nombre 
 | `not_invited` | Sin invitación y no es super admin | "Ask a super admin of this account for an invitation." |
 | `offline` | No hay conexión con la API | "Using saved guidance. Reconnecting…" |
 | `no_rules` | Configuración vacía | "No guidance configured for this account yet." |
+
+Texto fijo del popup y de la página de bloqueos del sitio web: "CareCue acts only in the HubSpot
+screen; imports, integrations and the HubSpot API are not blocked."

@@ -23,9 +23,11 @@ CareCue
 
 ### **0.3. Descripción breve del proyecto:**
 
-CareCue es una extensión de Chrome con panel de administración que añade guía de HIPAA y de procesos dentro de HubSpot para organizaciones de salud. Avisa cuando alguien escribe información de salud en campos no protegidos, audita las propiedades de la cuenta para detectar riesgos de cumplimiento, lista las violaciones con su nivel y le da una calificación a la cuenta, guía al personal con notas y bloqueos según la pantalla y guarda playbooks reutilizables. La información de salud nunca sale del navegador. La interfaz del producto está en inglés.
+CareCue es una extensión de Chrome con panel de administración que añade guía de HIPAA y de procesos dentro de HubSpot para organizaciones de salud. Avisa cuando alguien escribe información de salud en campos no protegidos, audita las propiedades de la cuenta para detectar riesgos de cumplimiento, lista las violaciones con su nivel y le da una calificación a la cuenta, guía al personal con notas y bloqueos según la pantalla y guarda playbooks reutilizables. Lo que se escribe en los registros de HubSpot se analiza solo en el navegador y nunca llega al servidor; la configuración que escriben los super admins se revisa antes de guardar para que no contenga información de salud. La interfaz del producto está en inglés.
 
 ### **0.4. URL del proyecto:**
+
+Pendiente: el despliegue en el VPS de Hostinger está previsto para la entrega final (`final-project-lmam`, tareas T107–T109). La extensión se instalará sin publicar (modo desarrollador).
 
 > Puede ser pública o privada, en cuyo caso deberás compartir los accesos de manera segura. Puedes enviarlos a [alvaro@lidr.co](mailto:alvaro@lidr.co) usando algún servicio como [onetimesecret](https://onetimesecret.com/).
 
@@ -60,7 +62,7 @@ Fuente: [`specs/001-carecue-mvp/spec.md`](specs/001-carecue-mvp/spec.md).
 4. **Notas de proceso y bloqueo de campos (P4).** La consultora asocia notas a un objeto, pipeline o etapa, y bloquea campos hasta que otros campos tengan valor o el registro llegue a una etapa. La extensión evalúa las condiciones en el navegador y explica qué falta.
 5. **Librería de playbooks (P5).** La consultora guarda la definición de workflows (objetivo, disparador, pasos, propiedades, etiquetas y notas de cumplimiento), los busca y prepara su réplica en otra cuenta: CareCue muestra la guía y las propiedades que faltan. La duplicación automática de workflows queda como funcionalidad futura.
 
-**Acceso.** Se inicia sesión en el sitio web de CareCue con el usuario de HubSpot. Se ven las cuentas a las que el usuario tiene acceso y que tienen instalada la app de CareCue; si no hay ninguna, el sitio explica que hay que instalar la app y da el enlace. Los super admins de cada cuenta administran CareCue e invitan al personal a usar la extensión. La extensión es contextual: al cambiar de cuenta de HubSpot, aplica la configuración de la nueva cuenta. Al instalar la app se ejecuta una primera auditoría automática; si se desinstala, la cuenta deja de aparecer en la siguiente petición.
+**Acceso.** Se inicia sesión en el sitio web de CareCue con el usuario de HubSpot. Se ven las cuentas a las que el usuario tiene acceso y que tienen instalada la app de CareCue; si no hay ninguna, el sitio explica que hay que instalar la app y da el enlace. Los super admins de cada cuenta administran CareCue e invitan al personal a usar la extensión. La extensión es contextual: al cambiar de cuenta de HubSpot, aplica la configuración de la nueva cuenta. Al instalar la app se ejecuta una primera auditoría automática; si se desinstala, la cuenta deja de aparecer como máximo 10 minutos después.
 
 **Configuración sin información de salud.** Lo que escriben los super admins en CareCue (mensajes de aviso, notas, bloqueos, playbooks y justificaciones) sí se guarda en el servidor. Antes de guardar, el sitio web lo analiza en el navegador con el mismo detector que la extensión y avisa si parece información de salud.
 
@@ -68,8 +70,38 @@ Fuente: [`specs/001-carecue-mvp/spec.md`](specs/001-carecue-mvp/spec.md).
 
 > Proporciona imágenes y/o videotutorial mostrando la experiencia del usuario desde que aterriza en la aplicación, pasando por todas las funcionalidades principales.
 
+Pendiente de implementación: las capturas y el video, siempre con datos sintéticos, se añadirán con la tarea T112. Recorrido previsto:
+
+1. **Inicio de sesión**: el sitio web muestra "Sign in with HubSpot" y, después, las cuentas con la app instalada (o el enlace de instalación si no hay ninguna).
+2. **Auditoría**: la consultora lanza una auditoría y ve los hallazgos ordenados por nivel; convierte uno en regla de aviso.
+3. **Cumplimiento**: la vista muestra la calificación (letra y puntuación), su tendencia y las violaciones con filtros.
+4. **Extensión en HubSpot**: en un contacto sintético, los campos de riesgo llevan icono y, al escribir un diagnóstico de prueba, aparece el aviso antes de guardar.
+5. **Notas y bloqueos**: en un negocio sintético aparece la nota del paso y un campo bloqueado se desbloquea al cumplir la condición.
+6. **Playbooks**: la consultora busca un playbook por etiqueta y comprueba qué propiedades faltan en otra cuenta.
+
+El detalle de cada flujo está en [`specs/001-carecue-mvp/quickstart.md`](specs/001-carecue-mvp/quickstart.md).
+
 ### **1.4. Instrucciones de instalación:**
 > Documenta de manera precisa las instrucciones para instalar y poner en marcha el proyecto en local (librerías, backend, frontend, servidor, base de datos, migraciones y semillas de datos, etc.)
+
+Instrucciones previstas a partir de [`quickstart.md`](specs/001-carecue-mvp/quickstart.md); se validarán al terminar la implementación (T111, T112).
+
+**Requisitos**: Node.js 22 LTS, pnpm 9, Docker con Docker Compose, Google Chrome, una cuenta de desarrollador de HubSpot con dos cuentas de prueba (datos sintéticos) y HubSpot CLI (`hs`).
+
+```bash
+pnpm install
+cp .env.example .env    # completar HUBSPOT_CLIENT_ID, HUBSPOT_CLIENT_SECRET, TOKEN_ENCRYPTION_KEY, SESSION_SECRET
+docker compose -f infra/docker-compose.dev.yml up -d   # PostgreSQL y Mailpit
+pnpm --filter api prisma migrate dev                   # migraciones
+pnpm --filter api prisma db seed                       # cuentas ficticias 90000001 y 90000002
+pnpm dev                                               # API :8080, web :5173, extensión en desarrollo
+```
+
+**App de HubSpot**: `cd infra/hubspot-app && hs project upload` y añadir la URL de redirección local.
+
+**Extensión**: `chrome://extensions` → modo desarrollador → "Load unpacked" → `apps/extension/.output/chrome-mv3`.
+
+**Pruebas**: `pnpm test` (unitarias, contrato e integración), `pnpm test:e2e` (Playwright), `pnpm lint && pnpm typecheck`.
 
 ---
 
@@ -110,6 +142,8 @@ flowchart LR
 
 > Describe los componentes más importantes, incluyendo la tecnología utilizada
 
+Diseño previsto en `plan.md`; la implementación empieza en la entrega 2.
+
 - **Extensión de Chrome** (`apps/extension`, WXT, Manifest V3): detecta la cuenta y el registro por la URL de HubSpot, marca campos de riesgo, avisa de información de salud con `phi-detector`, muestra notas y aplica bloqueos. Envía solo eventos anónimos.
 - **Sitio web / panel de administración** (`apps/web`, React 19 + Vite, TanStack Query): inicio de sesión con HubSpot, cuentas, clasificaciones, auditorías, vista de cumplimiento con calificación, notas, bloqueos, invitaciones y playbooks. Interfaz en inglés.
 - **API** (`apps/api`, Node.js 22 + Fastify 5 + Zod + Prisma 6): OAuth de HubSpot, sesiones, roles, cola de auditorías, reconciliación de violaciones y calificaciones, correo de invitaciones (Nodemailer).
@@ -141,6 +175,8 @@ Monorepo con pnpm workspaces. Cada app corresponde a un componente de la constit
 
 > Detalla la infraestructura del proyecto, incluyendo un diagrama en el formato que creas conveniente, y explica el proceso de despliegue que se sigue
 
+Diseño previsto (tareas pendientes de implementar):
+
 ```mermaid
 flowchart LR
     DEV["Push a GitHub"] --> CI["GitHub Actions: ci.yml<br/>lint, tipos, tests, build, zip de la extensión"]
@@ -154,6 +190,8 @@ VPS de Hostinger con Docker Compose y tres servicios: `caddy` (TLS automático, 
 ### **2.5. Seguridad**
 
 > Enumera y describe las prácticas de seguridad principales que se han implementado en el proyecto, añadiendo ejemplos si procede
+
+Diseño previsto (tareas pendientes de implementar):
 
 - **Privacidad por diseño**: el texto escrito en registros de HubSpot y los valores de registros se analizan solo en el navegador; `POST /extension/events` tiene un esquema cerrado (sin usuario, texto ni valores) y rechaza campos extra.
 - **Configuración revisada antes de guardar**: el componente `PhiGuard` del sitio web analiza en el navegador el texto libre que escriben los super admins y avisa si parece información de salud.
@@ -455,10 +493,14 @@ Ejemplo, `GET /api/accounts/90000001/compliance`:
 ```json
 {
   "grade": { "score": 74, "letter": "C", "openHigh": 1, "openMedium": 2, "openLow": 1, "computedAt": "2026-12-08T15:00:00Z" },
-  "previousGrade": { "score": 59, "letter": "F", "openHigh": 2, "openMedium": 3, "openLow": 1, "computedAt": "2026-12-01T15:00:00Z" },
+  "previousGrade": { "score": 54, "letter": "F", "openHigh": 2, "openMedium": 3, "openLow": 1, "computedAt": "2026-12-01T15:00:00Z" },
+  "trend": [
+    { "score": 54, "letter": "F", "openHigh": 2, "openMedium": 3, "openLow": 1, "computedAt": "2026-12-01T15:00:00Z" },
+    { "score": 74, "letter": "C", "openHigh": 1, "openMedium": 2, "openLow": 1, "computedAt": "2026-12-08T15:00:00Z" }
+  ],
   "gradingNote": "Score starts at 100: -15 per open high, -5 per medium, -1 per low. Guidance only; it does not certify HIPAA compliance.",
   "violations": [
-    { "source": "audit", "ruleCode": "PHI_NAME_NOT_SENSITIVE", "objectType": "contacts", "propertyName": "diagnosis_notes", "level": "high", "status": "open", "recommendation": "Mark this property as sensitive or move the data to a protected property." }
+    { "id": "3f2a9c1e-0b7d-4c55-9a51-2f6e8d4b7a10", "source": "audit", "ruleCode": "PHI_NAME_NOT_SENSITIVE", "objectType": "contacts", "propertyName": "diagnosis_notes", "level": "high", "status": "open", "recommendation": "Mark this property as sensitive or move the data to a protected property.", "firstDetectedAt": "2026-12-01T15:00:00Z", "lastDetectedAt": "2026-12-08T15:00:00Z" }
   ]
 }
 ```
@@ -537,9 +579,17 @@ Fuente: [`specs/001-carecue-mvp/tasks.md`](specs/001-carecue-mvp/tasks.md) (128 
 
 > Documenta 3 de las Pull Requests realizadas durante la ejecución del proyecto
 
-**Pull Request 1**
+Este proyecto se entrega por ramas (`feature/entrega-1-lmam`, `feature/entrega-2-lmam` y `final-project-lmam`) junto con el formulario del curso, sin pull requests. En su lugar se documentan las ramas de entrega y sus cambios principales.
 
-**Pull Request 2**
+**Entrega 1: `feature/entrega-1-lmam`** (especificación y diseño)
 
-**Pull Request 3**
+- Constitución del proyecto (v1.1.1): privacidad en el navegador, datos sintéticos, desarrollo guiado por especificaciones, tests primero y alcance de MVP.
+- Especificación de 5 historias de usuario con 40 requisitos funcionales y 9 criterios de éxito, aclarada con `/speckit-clarify`.
+- Plan técnico, investigación, modelo de datos, contrato OpenAPI, mensajes de la extensión y quickstart.
+- 128 tareas con test primero, revisadas con tres pasadas de `/speckit-analyze` hasta 0 problemas críticos.
+- `readme.md` y `prompts.md` completados a partir de esos artefactos.
+
+**Entrega 2: `feature/entrega-2-lmam`** (pendiente): Setup, Foundational, US1 (avisos), US2 (auditoría) y US3 (violaciones y calificación).
+
+**Entrega final: `final-project-lmam`** (pendiente): US4 (notas y bloqueos), US5 (playbooks), despliegue en el VPS de Hostinger, capturas y video.
 

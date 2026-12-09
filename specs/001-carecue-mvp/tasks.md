@@ -84,8 +84,6 @@ del acceso.
 - [ ] T027 Implement sessions in `apps/api/src/auth/sessions.ts` (32-byte random tokens stored as SHA-256 `token_hash`; `web` 12 h, `extension` 30 days; logout revokes the user's `extension` sessions)
 - [ ] T028 [P] Write the failing test `apps/api/tests/integration/access.test.ts`: super admin detected via `GET /settings/users/{email}?idProperty=EMAIL` → `super_admin`; regular user with accepted invitation → `invited`; regular user without invitation → no access; uninstalled portal → `not_installed`; result cached 10 minutes and recomputed on login and whenever the user switches account (site account switcher or a different `portalId` from the extension), FR-007b
 - [ ] T029 Implement the access resolver and guards `requireSession`, `requireAccountAccess`, `requireSuperAdmin` in `apps/api/src/auth/access.ts` so T028 passes
-- [ ] T120 [P] Write the failing integration test `apps/api/tests/integration/uninstall.test.ts` (FR-007e): when the portal's installation check is older than 10 minutes, a request to `GET /api/me` or `GET /api/extension/config/{portalId}` refreshes the token via `POST /oauth/v1/token`; an `invalid_grant`/401 answer marks `hubspot_account.status = uninstalled`, removes the portal from `/api/me` and returns 403 `not_installed` to the extension; any other HubSpot call answered with 401 does the same
-- [ ] T121 Implement the installation check in `apps/api/src/auth/installation.ts` (at most once every 10 minutes per portal, through the allowlisted client) and call it from the access resolver in `apps/api/src/auth/access.ts`, so T120 passes
 - [ ] T030 [P] Write the failing contract tests `apps/api/tests/contract/auth.test.ts` for `GET /api/health` (public, `{ "status": "ok" }`), `GET /api/auth/hubspot/start` (public, 302 to HubSpot with `state` cookie; `returnTo` not matching `^/` → 422), `GET /api/auth/hubspot/callback` (public, 302 to the site; invalid `state` → 400), `GET /api/me` (including `pendingInvitations`), `POST /api/auth/logout`, `POST /api/auth/extension-token`; every response validated against `openapi.yaml`
 - [ ] T031 Implement `GET /api/me` (user, accounts with role, `installUrl`, `pendingInvitations` with account name and reason `no_hubspot_access`), `POST /api/auth/logout`, `POST /api/auth/extension-token` in `apps/api/src/accounts/me.routes.ts` so T030 passes
 - [ ] T032 [P] Write the failing tests `apps/api/tests/contract/invitations.test.ts` and `apps/api/tests/integration/invitations.test.ts`: only super admins invite, list and revoke; duplicate active invitation → 409; email sent to Mailpit contains only account name and site link
@@ -96,6 +94,8 @@ del acceso.
 
 - [ ] T035 [P] Write the failing contract test `apps/api/tests/contract/extension-config.test.ts` for `GET /api/extension/config/{portalId}` (Bearer token; 401 without token; 403 `not_invited` / `not_installed`; `ETag` and 304); with seeded classifications, notes and locks the body contains only `unprotected`/`misclassified` classifications, active notes and active valid locks, and `version` changes when any of them changes
 - [ ] T036 Implement `GET /api/extension/config/{portalId}` in `apps/api/src/extension/config.routes.ts` returning `{ portalId, version, classifications: [], notes: [], locks: [] }` with a `version` hash used as `ETag`, so the base part of T035 passes (stories fill the lists)
+- [ ] T120 [P] Write the failing integration test `apps/api/tests/integration/uninstall.test.ts` (FR-007e): when the portal's installation check is older than 10 minutes, a request to `GET /api/me` or `GET /api/extension/config/{portalId}` refreshes the token via `POST /oauth/v1/token`; an `invalid_grant`/401 answer marks `hubspot_account.status = uninstalled`, removes the portal from `/api/me` and returns 403 `not_installed` to the extension; any other HubSpot call answered with 401 does the same
+- [ ] T121 Implement the installation check in `apps/api/src/auth/installation.ts` (at most once every 10 minutes per portal, through the allowlisted client) and call it from the access resolver in `apps/api/src/auth/access.ts`, so T120 passes
 
 ### Sitio web y extensión: armazón
 
@@ -110,9 +110,9 @@ del acceso.
 - [ ] T042 [P] Write the failing unit test `apps/extension/tests/unit/url.test.ts` for parsing `app.hubspot.com/contacts/{portalId}/record/{objectTypeId}/{recordId}` (`0-1` contacts, `0-2` companies, `0-3` deals, `0-5` tickets; anything else → null)
 - [ ] T043 Implement the URL parser in `apps/extension/src/hubspot-dom/url.ts` so T042 passes
 - [ ] T118 [P] Write the failing unit test `apps/extension/tests/unit/background.test.ts` (fake `chrome.*` APIs): token accepted only from CareCue origins and stored in `chrome.storage.session`; `config.get` answers `ok | signed_out | not_installed | not_invited | offline`; when the API is unreachable it serves the last cached config with state `offline`; refresh with `ETag` on account change and every 5 minutes; `config.changed` broadcast
-- [ ] T119 [P] Write the failing component test `apps/extension/tests/unit/popup.test.ts`: one English message per state from `contracts/extension-messages.md` section 4, "No rules configured for this account" when the config is empty, the guidance disclaimer, and the notice "CareCue acts only in the HubSpot screen; imports, integrations and the HubSpot API are not blocked."
+- [ ] T119 [P] Write the failing component test `apps/extension/tests/unit/popup.test.ts`: one English message per state from `contracts/extension-messages.md` section 4 (including `no_rules` when the config is empty), the guidance disclaimer, and the UI-only notice from that section
 - [ ] T044 Implement the background worker in `apps/extension/entrypoints/background.ts` and `apps/extension/src/config.ts`: receive token via `onMessageExternal` (only CareCue origins), store it in `chrome.storage.session`, answer `config.get` with `ok | signed_out | not_installed | not_invited | offline`, cache config per `portalId` in `chrome.storage.local`, refresh with `ETag` on account change and every 5 minutes, broadcast `config.changed`, so T118 passes
-- [ ] T045 Implement the extension popup in `apps/extension/entrypoints/popup/` showing the states and English messages from `contracts/extension-messages.md` section 4, the empty-config message and the UI-only notice, so T119 passes
+- [ ] T045 Implement the extension popup in `apps/extension/entrypoints/popup/` showing the states and English messages from `contracts/extension-messages.md` section 4 (including `no_rules`) and the UI-only notice, so T119 passes
 - [ ] T046 [P] Create synthetic HubSpot record page fixtures in `apps/extension/tests/fixtures/` (`contact-record.html`, `deal-record.html`) served locally, and the Playwright config `apps/extension/playwright.config.ts` launching Chromium with the unpacked extension and HubSpot API calls mocked
 
 **Checkpoint**: login, roles, invitaciones, token de la extensión y configuración vacía funcionan;
@@ -319,7 +319,7 @@ faltan y no crea nada en HubSpot.
 ### Parallel Opportunities
 
 - Setup: T002–T005 y T007–T011 en paralelo tras T001.
-- Foundational: T014, T015, T017, T019, T021–T024 en paralelo; luego acceso (T025–T034, T120–T121)
+- Foundational: T014, T015, T017, T019, T021–T024 en paralelo; luego acceso (T025–T034), configuración de la extensión (T035–T036) y desinstalación (T120–T121, tras T036)
   y, en paralelo con él, los tests del sitio web (T115–T117) y el armazón de la extensión (T042–T046,
   T118–T119).
 - Dentro de cada historia: todas las tareas de test [P] juntas; luego las tareas [P] de paquetes y UI.

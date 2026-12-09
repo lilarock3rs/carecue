@@ -97,69 +97,53 @@ Correcciones humanas: la especificación dejó abierta una sola pregunta, si "re
 
 La IA lanzó un subagente para verificar en la documentación de HubSpot cinco puntos que condicionan la arquitectura (OAuth de usuarios no administradores, metadatos del token, campo `superAdmin`, campo `dataSensitivity` de las propiedades y tipo de app). Resultado y criterio aplicado: el inicio de sesión del personal no super admin con OAuth no está confirmado por HubSpot, así que el plan lo trata como riesgo con una prueba técnica como primera tarea y un plan B (enlace por correo). También se corrigió una suposición inicial de la IA sobre los permisos: HubSpot pide scopes de objetos (`crm.objects.*.read`) para leer esquemas, por lo que se añadió un cliente de HubSpot con lista cerrada de endpoints para cumplir el principio de privacidad.
 
-**Prompt 2:**
-
-**Prompt 3:**
-
 ### **2.2. Descripción de componentes principales:**
 
-**Prompt 1:**
+**Prompt 1:** se usó el mismo prompt de `/speckit-plan` que en 2.1.
 
-**Prompt 2:**
-
-**Prompt 3:**
+Correcciones humanas: se mantuvieron las tres apps (extensión, sitio web y API) que pide la constitución y se aceptó separar la lógica pura en `packages/phi-detector` y `packages/compliance-core`. En `/speckit-analyze` se decidió que el sitio web reutilice `phi-detector` en un componente `PhiGuard` (FR-033).
 
 ### **2.3. Descripción de alto nivel del proyecto y estructura de ficheros**
 
-**Prompt 1:**
+**Prompt 1:** se usó el mismo prompt de `/speckit-plan` que en 2.1.
 
-**Prompt 2:**
-
-**Prompt 3:**
+Correcciones humanas: se aceptó el monorepo con pnpm workspaces propuesto por la IA (`apps/` y `packages/`), alineado con la restricción técnica de la constitución.
 
 ### **2.4. Infraestructura y despliegue**
 
-**Prompt 1:**
+**Prompt 1:** se usó el mismo prompt de `/speckit-plan` que en 2.1.
 
-**Prompt 2:**
-
-**Prompt 3:**
+Correcciones humanas: la plataforma (VPS de Hostinger) la fijó la autora en la constitución; la IA propuso Docker Compose con Caddy, API y PostgreSQL, y despliegue manual desde la rama de entrega con GitHub Actions.
 
 ### **2.5. Seguridad**
 
-**Prompt 1:**
+**Prompt 1:** se usó el mismo prompt de `/speckit-plan` que en 2.1.
 
-**Prompt 2:**
-
-**Prompt 3:**
+Correcciones humanas: la IA corrigió su propia suposición sobre los permisos de HubSpot (hacen falta scopes de lectura de objetos para leer esquemas) y añadió un cliente con lista cerrada de endpoints para no poder leer registros. En `/speckit-analyze` se añadió la detección de desinstalación de la app (FR-007e).
 
 ### **2.6. Tests**
 
-**Prompt 1:**
+**Prompt 1:** estrategia de pruebas en `/speckit-plan` (ver 2.1; decisión R15 de `research.md`).
 
-**Prompt 2:**
+**Prompt 2:** `/speckit-analyze` (ver sección 6).
 
-**Prompt 3:**
+Correcciones humanas: el análisis detectó que las páginas del sitio web, el worker y el popup de la extensión no tenían tests previos, y que cuatro endpoints no tenían test de contrato. Se añadieron tests e2e por flujo del sitio, tests de componentes y los tests de contrato que faltaban, para cumplir el principio IV (tests primero).
 
 ---
 
 ### 3. Modelo de Datos
 
-**Prompt 1:**
+**Prompt 1:** se usó el mismo prompt de `/speckit-plan` que en 2.1 (resultado: `data-model.md`).
 
-**Prompt 2:**
-
-**Prompt 3:**
+Correcciones humanas: se validó que ninguna tabla guarda texto escrito en registros de HubSpot ni sus valores, y que `usage_event` no tiene columna de usuario. Tras la enmienda v1.1.1 se documentó que la configuración escrita por super admins se guarda después de pasar por `PhiGuard`.
 
 ---
 
 ### 4. Especificación de la API
 
-**Prompt 1:**
+**Prompt 1:** se usó el mismo prompt de `/speckit-plan` que en 2.1 (resultado: `contracts/openapi.yaml`).
 
-**Prompt 2:**
-
-**Prompt 3:**
+Correcciones humanas: en la segunda pasada de `/speckit-analyze` se añadió `pendingInvitations` a `GET /api/me` para que el sitio pueda explicar por qué una invitación sigue pendiente, y se exigió test de contrato para todos los endpoints.
 
 ---
 
@@ -190,10 +174,6 @@ de invitar personas a la extensión.
 
 Correcciones humanas: la IA había propuesto un código de instalación por cuenta, sin inicio de sesión del personal. Se cambió por inicio de sesión con el usuario de HubSpot, cuentas visibles solo si tienen la app instalada, administración reservada a los super admins de cada cuenta e invitaciones al personal desde el sitio web (FR-005 a FR-007d). En la misma sesión se aceptaron las recomendaciones de la IA sobre la calificación (100 menos 15/5/1, letras A a F), el nivel de los avisos ignorados (medio con 1 o 2 en 30 días, alto con 3 o más) y la primera auditoría automática al instalar la app.
 
-**Prompt 2:**
-
-**Prompt 3:**
-
 ---
 
 ### 6. Tickets de Trabajo
@@ -214,18 +194,25 @@ Correcciones humanas: el análisis encontró dos problemas críticos. El primero
 Aplica las correcciones, haz commit y push
 ```
 
-Correcciones humanas: al revisar también los contratos, la segunda pasada encontró un problema crítico: `/health`, el inicio de sesión con HubSpot y la comprobación de réplica no tenían test de contrato. Encontró además que `GET /api/me` no devolvía las invitaciones pendientes que el sitio debe explicar. Se aprobó corregirlo: los tests de contrato pasan a T030 y T101, `Me` gana `pendingInvitations`, los tests de configuración de la extensión comprueban su contenido y el quickstart incluye escenarios para FR-033 y FR-007e.
+Correcciones humanas: al revisar también los contratos, la segunda pasada encontró un problema crítico: `/health`, el inicio de sesión con HubSpot y la comprobación de réplica no tenían test de contrato. Encontró además que `GET /api/me` no devolvía las invitaciones pendientes que el sitio debe explicar. Se aprobó corregirlo: los tests de contrato pasan a T030 y T101, el esquema `Me` incorpora `pendingInvitations`, los tests de configuración de la extensión comprueban su contenido y el quickstart incluye escenarios para FR-033 y FR-007e.
 
-**Prompt 2:**
+**Prompt 3:** tercera pasada del análisis
 
-**Prompt 3:**
+```
+/speckit-analyze
+```
+
+Correcciones humanas: la tercera pasada dio 0 problemas críticos y 100 % de cobertura (40 requisitos funcionales, 9 criterios de éxito, 128 tareas). Los tres problemas menores (el texto del estado `no_rules`, el orden de T120 y T121 y el aviso de que CareCue solo actúa en la pantalla de HubSpot) se corrigieron al preparar la entrega.
 
 ---
 
 ### 7. Pull Requests
 
-**Prompt 1:**
+**Prompt 1:** preparación de la entrega
 
-**Prompt 2:**
+```
+Actualiza github, actualiza el readme del proyecto. prompts y demas archivos requeridos para la entrega
+recuerda pasarlo por codex
+```
 
-**Prompt 3:**
+Correcciones humanas: la entrega del curso es una rama sin pull request, así que la sección 7 del `readme.md` documenta las ramas de entrega y sus cambios. Antes del commit, los cambios se revisaron con Codex (OpenAI) como segunda opinión, independiente de Claude. Codex detectó, entre otros, una promesa de privacidad más amplia que el requisito, dos plazos distintos para detectar la desinstalación, un ejemplo de la API que no cumplía su esquema y un conteo erróneo de requisitos (40, no 39). Todo se corrigió antes de la entrega.

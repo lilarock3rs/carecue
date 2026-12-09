@@ -287,9 +287,10 @@ HubSpot.
 - **FR-007b**: Solo los super admins de una cuenta de HubSpot MUST poder administrar CareCue en esa
   cuenta (reglas, auditorías, violaciones, notas, bloqueos, playbooks e invitaciones). CareCue MUST
   comprobar el rol de super admin con HubSpot al iniciar sesión y al cambiar de cuenta.
-- **FR-007e**: CareCue MUST detectar que la app se desinstaló de una cuenta en la siguiente petición
-  del sitio web o de la extensión que use esa cuenta (o en cualquier llamada a HubSpot que la
-  rechace), y desde ese momento dejar de mostrarla y de servir su configuración.
+- **FR-007e**: CareCue MUST detectar que la app se desinstaló de una cuenta como máximo 10 minutos
+  después, al atender una petición del sitio web o de la extensión que use esa cuenta, o en cuanto
+  HubSpot rechace cualquier llamada con su token; desde ese momento MUST dejar de mostrarla y de
+  servir su configuración.
 - **FR-007c**: Un super admin MUST poder invitar personas a usar la extensión en su cuenta por correo
   electrónico, ver las invitaciones pendientes y aceptadas, y revocar el acceso. La invitación se
   acepta al iniciar sesión con un usuario de HubSpot con ese correo y con acceso a la cuenta.
