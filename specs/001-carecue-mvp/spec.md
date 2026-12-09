@@ -17,14 +17,40 @@ violaciones de cumplimiento con su nivel y le dé una calificación a la cuenta.
 datos sintéticos, la información de salud no sale del navegador ni se guarda en el servidor; la
 aplicación estará en inglés."
 
+## Clarifications
+
+### Session 2026-12-08
+
+- Q: ¿Cómo sabe la extensión de qué cuenta es la persona y cómo se le permite descargar la
+  configuración y enviar eventos? → A: Hay un sitio web de CareCue donde se inicia sesión con el
+  usuario de HubSpot. Allí se ven las cuentas de HubSpot a las que ese usuario tiene acceso (un
+  partner puede tener varias) y que tienen la app de CareCue instalada. Si una cuenta no tiene la app,
+  el sitio explica que hay que instalarla y da el enlace de instalación. La extensión es contextual:
+  al cambiar a otra cuenta de HubSpot con la app instalada, muestra la configuración de esa cuenta.
+- Q: ¿Quién puede configurar CareCue en una cuenta y quién solo recibe los avisos? → A: Administra
+  CareCue en una cuenta quien es super admin de esa cuenta de HubSpot. Desde el sitio web, un super
+  admin invita a otras personas a usar la extensión en esa cuenta; el resto del personal solo usa la
+  extensión.
+- Q: ¿Cómo se calcula la calificación de una cuenta a partir de sus violaciones abiertas? → A: Se
+  parte de 100 y se resta 15 por cada alta, 5 por cada media y 1 por cada baja (mínimo 0); letras
+  A ≥ 90, B ≥ 80, C ≥ 70, D ≥ 60, F < 60.
+- Q: ¿Qué nivel tiene una violación por avisos ignorados? → A: Media con 1 o 2 veces en 30 días en la
+  misma propiedad; alta con 3 o más.
+- Q: ¿Cuándo se ejecutan las auditorías de una cuenta? → A: A mano desde el sitio web, y además una
+  primera auditoría automática al instalar la app en la cuenta.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### Actores
 
-- **Consultora (administradora de CareCue)**: configura CareCue para una o varias cuentas de
-  HubSpot de organizaciones de salud; define reglas, notas, bloqueos y playbooks; ejecuta auditorías.
-- **Usuario de HubSpot de la organización de salud**: personal (recepción, ventas, atención) que
-  trabaja en los registros de HubSpot con la extensión de CareCue instalada.
+- **Consultora (administradora de CareCue)**: super admin de una o varias cuentas de HubSpot de
+  organizaciones de salud (como partner). En las cuentas donde es super admin y la app está
+  instalada, configura reglas, notas, bloqueos y playbooks, ejecuta auditorías, gestiona violaciones
+  e invita al personal. Cualquier super admin de la cuenta tiene este rol.
+- **Usuario invitado (personal de la organización de salud)**: personal (recepción, ventas,
+  atención) que recibió una invitación a la extensión para una cuenta; inicia sesión con su usuario de
+  HubSpot y trabaja en los registros con la extensión. No configura nada ni ve el panel de esa
+  cuenta.
 
 ### User Story 1 - Avisos sobre campos sensibles mientras se trabaja (Priority: P1)
 
@@ -193,12 +219,24 @@ HubSpot.
   el aviso; el aviso nunca impide guardar.
 - La conexión con la cuenta de HubSpot caduca o se revoca: la auditoría y la replicación muestran un
   error claro y piden volver a conectar.
+- La persona abre una cuenta de HubSpot que no tiene la app instalada: la extensión no muestra avisos
+  e indica que la cuenta no está conectada, con el enlace de instalación.
+- Una persona sin invitación y que no es super admin abre una cuenta conectada: la extensión no
+  aplica la configuración e indica que debe pedir una invitación a un super admin.
+- Una persona acepta una invitación con un usuario de HubSpot sin acceso a esa cuenta: la invitación
+  queda pendiente y el sitio web le explica el motivo.
+- Un super admin pierde ese rol en HubSpot: deja de ver el panel de esa cuenta en su siguiente inicio
+  de sesión o cambio de cuenta.
+- La persona no ha iniciado sesión en el sitio web: la extensión le pide iniciar sesión y no aplica
+  ninguna configuración.
+- La app se desinstala de una cuenta: la cuenta deja de aparecer en el sitio web y la extensión deja
+  de aplicar su configuración.
 - La extensión no puede contactar con el servidor: sigue usando la última configuración guardada en
   el navegador y lo indica.
 - Una cuenta tiene miles de propiedades: la auditoría termina y el informe se puede filtrar por
   objeto y nivel de riesgo.
-- Una cuenta conectada que aún no se ha auditado: la vista de cumplimiento no muestra calificación y
-  ofrece lanzar la primera auditoría.
+- La primera auditoría automática falla o sigue en curso: la vista de cumplimiento no muestra
+  calificación, indica el estado y permite lanzar la auditoría a mano.
 - Todas las violaciones están resueltas o aceptadas: la calificación es 100 (A) y la vista lo indica.
 - Una condición de bloqueo hace referencia a una propiedad que ya no existe: el bloqueo se desactiva
   y se señala a la consultora en el panel.
@@ -220,11 +258,29 @@ HubSpot.
 
 **Conexión de cuentas y acceso**
 
-- **FR-005**: La consultora MUST poder conectar una o varias cuentas de HubSpot al panel de
-  administración y desconectarlas.
-- **FR-006**: El panel de administración MUST requerir inicio de sesión.
-- **FR-007**: La extensión MUST obtener la configuración de la cuenta de HubSpot en la que el usuario
-  está trabajando y aplicar solo esa.
+- **FR-005**: Una cuenta de HubSpot queda conectada a CareCue cuando se instala en ella la app de
+  CareCue; desinstalar la app la desconecta. El sitio web MUST ofrecer el enlace de instalación.
+- **FR-006**: El sitio web de CareCue (panel de administración) MUST requerir inicio de sesión con el
+  usuario de HubSpot; no hay usuarios ni contraseñas propios de CareCue.
+- **FR-006a**: Tras iniciar sesión, el sitio web MUST listar las cuentas de HubSpot a las que el
+  usuario tiene acceso y que tienen la app instalada, y permitir cambiar entre ellas. Si ninguna
+  cuenta del usuario tiene la app, MUST explicar que la cuenta debe tener la app instalada y mostrar
+  el enlace de instalación.
+- **FR-007**: La extensión MUST usar la sesión iniciada en el sitio web, detectar la cuenta de
+  HubSpot abierta en la pestaña y aplicar solo la configuración de esa cuenta. Al cambiar de cuenta,
+  MUST cambiar a la configuración de la nueva cuenta sin pasos extra.
+- **FR-007a**: El servidor MUST aceptar peticiones de configuración y eventos de uso solo de
+  usuarios con sesión iniciada que tienen acceso a esa cuenta de HubSpot, son super admins de ella o
+  tienen una invitación aceptada, y cuando la cuenta tiene la app instalada.
+- **FR-007b**: Solo los super admins de una cuenta de HubSpot MUST poder administrar CareCue en esa
+  cuenta (reglas, auditorías, violaciones, notas, bloqueos, playbooks e invitaciones). CareCue MUST
+  comprobar el rol de super admin con HubSpot al iniciar sesión y al cambiar de cuenta.
+- **FR-007c**: Un super admin MUST poder invitar personas a usar la extensión en su cuenta por correo
+  electrónico, ver las invitaciones pendientes y aceptadas, y revocar el acceso. La invitación se
+  acepta al iniciar sesión con un usuario de HubSpot con ese correo y con acceso a la cuenta.
+- **FR-007d**: El sitio web MUST mostrar a un usuario invitado (no super admin) solo las cuentas a las
+  que fue invitado y el estado de la extensión, sin acceso al panel de administración de esas
+  cuentas.
 
 **Avisos sobre campos sensibles (US1)**
 
@@ -244,6 +300,9 @@ HubSpot.
 
 - **FR-013**: La consultora MUST poder lanzar una auditoría de una cuenta conectada que lea solo la
   definición de las propiedades (nombre interno, etiqueta, tipo, grupo, objeto y marca de sensible).
+- **FR-013a**: CareCue MUST ejecutar automáticamente una primera auditoría cuando se instala la app
+  en una cuenta. Las siguientes las lanza un super admin a mano; no hay auditorías programadas en el
+  MVP.
 - **FR-014**: La auditoría MUST clasificar cada riesgo como alto, medio o bajo, con una explicación y
   una recomendación en inglés.
 - **FR-015**: La auditoría MUST detectar como mínimo: propiedades cuyo nombre o etiqueta indica
@@ -265,7 +324,8 @@ HubSpot.
 - **FR-028**: La extensión MUST registrar como evento anónimo cuando un usuario guarda un campo
   después de ignorar un aviso de información de salud (solo propiedad, cuenta y fecha), y CareCue
   MUST agrupar esos eventos en una violación por propiedad con el número de veces en los últimos
-  30 días.
+  30 días. El nivel de esa violación es medio con 1 o 2 veces y alto con 3 o más; si en 30 días no
+  hay nuevos eventos, la violación pasa a resuelta.
 - **FR-029**: La consultora MUST poder marcar una violación como riesgo aceptado con una
   justificación obligatoria, y reabrirla.
 - **FR-030**: CareCue MUST calcular una calificación por cuenta: una puntuación de 0 a 100 que parte
@@ -300,7 +360,12 @@ HubSpot.
 ### Key Entities *(include if feature involves data)*
 
 - **Consultora (usuario administrador)**: persona que inicia sesión en el panel; gestiona cuentas.
-- **Cuenta conectada**: una cuenta de HubSpot vinculada a CareCue; tiene su configuración propia.
+- **Usuario de HubSpot**: persona que inicia sesión en CareCue con su usuario de HubSpot; puede
+  tener acceso a varias cuentas conectadas.
+- **Invitación**: acceso a la extensión que un super admin da a una persona por correo para una
+  cuenta conectada; estado pendiente, aceptada o revocada.
+- **Cuenta conectada**: una cuenta de HubSpot con la app de CareCue instalada; tiene su
+  configuración propia.
 - **Propiedad (metadatos)**: definición de un campo de HubSpot en una cuenta: nombre interno,
   etiqueta, tipo, grupo, objeto y marca de sensible. Nunca incluye valores.
 - **Clasificación de propiedad**: estado de riesgo que la consultora asigna a una propiedad
@@ -344,7 +409,8 @@ HubSpot.
 
 ## Assumptions
 
-- La consultora es la única que administra CareCue en el MVP; no hay roles adicionales en el panel.
+- En el MVP hay dos roles: super admin de la cuenta (administra) e invitado (usa la extensión). No
+  hay roles personalizados.
 - Los usuarios de la organización usan HubSpot en Chrome de escritorio con la extensión instalada;
   otros navegadores y la app móvil de HubSpot quedan fuera del alcance.
 - La detección de información de salud se basa en patrones y listas de términos en inglés; no usa
@@ -354,9 +420,8 @@ HubSpot.
 - Las vistas cubiertas en el MVP son las de registro de contactos, empresas, negocios y tickets.
 - Todas las cuentas de HubSpot de la demo son cuentas de prueba con datos sintéticos.
 - La vista de cumplimiento vive en el panel de administración de CareCue, no dentro de HubSpot.
-- Las reglas de cálculo de la calificación (pesos y cortes de letra) son un punto de partida para el
-  MVP y pueden ajustarse en la clarificación.
+- Las invitaciones se envían por correo electrónico; las direcciones de la demo son sintéticas.
 - Quedan fuera del alcance: creación o duplicación automática de workflows en HubSpot a partir de
-  un playbook (funcionalidad futura), firma de acuerdos de asociado comercial (BAA), cifrado de datos dentro
-  de HubSpot, informes de cumplimiento con valor legal y cuentas de usuario para el personal de la
-  organización en el panel.
+  un playbook (funcionalidad futura), firma de acuerdos de asociado comercial (BAA), cifrado de
+  datos dentro de HubSpot, informes de cumplimiento con valor legal y acceso del personal invitado al
+  panel de administración.

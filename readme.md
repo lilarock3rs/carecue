@@ -60,6 +60,8 @@ Fuente: [`specs/001-carecue-mvp/spec.md`](specs/001-carecue-mvp/spec.md).
 4. **Notas de proceso y bloqueo de campos (P4).** La consultora asocia notas a un objeto, pipeline o etapa, y bloquea campos hasta que otros campos tengan valor o el registro llegue a una etapa. La extensión evalúa las condiciones en el navegador y explica qué falta.
 5. **Librería de playbooks (P5).** La consultora guarda la definición de workflows (objetivo, disparador, pasos, propiedades, etiquetas y notas de cumplimiento), los busca y prepara su réplica en otra cuenta: CareCue muestra la guía y las propiedades que faltan. La duplicación automática de workflows queda como funcionalidad futura.
 
+**Acceso.** Se inicia sesión en el sitio web de CareCue con el usuario de HubSpot. Se ven las cuentas a las que el usuario tiene acceso y que tienen instalada la app de CareCue; si no hay ninguna, el sitio explica que hay que instalar la app y da el enlace. Los super admins de cada cuenta administran CareCue e invitan al personal a usar la extensión. La extensión es contextual: al cambiar de cuenta de HubSpot, aplica la configuración de la nueva cuenta. Al instalar la app se ejecuta una primera auditoría automática.
+
 ### **1.3. Diseño y experiencia de usuario:**
 
 > Proporciona imágenes y/o videotutorial mostrando la experiencia del usuario desde que aterriza en la aplicación, pasando por todas las funcionalidades principales.

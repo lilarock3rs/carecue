@@ -164,7 +164,23 @@ Me faltó algo: un lugar donde liste las violaciones de compliance en la app, co
 dé un grade.
 ```
 
-Correcciones humanas: la petición se añadió como historia 3 (P3), y las notas de proceso y los playbooks bajaron a P4 y P5; el MVP queda en 5 funcionalidades, el máximo que permite la constitución. La IA propuso los detalles que la petición no fijaba: las violaciones salen de los hallazgos de auditoría y de los avisos ignorados (sin texto ni usuario), la calificación va de 0 a 100 con letra de A a F (alta resta 15, media 5, baja 1) y la vista vive en el panel de administración. Quedan para validar en `/speckit-clarify`.
+Correcciones humanas: la petición se añadió como historia 3 (P3), y las notas de proceso y los playbooks bajaron a P4 y P5; el MVP queda en 5 funcionalidades, el máximo que permite la constitución. La IA propuso los detalles que la petición no fijaba: las violaciones salen de los hallazgos de auditoría y de los avisos ignorados (sin texto ni usuario), la calificación va de 0 a 100 con letra de A a F (alta resta 15, media 5, baja 1) y la vista vive en el panel de administración. Se validaron en `/speckit-clarify`.
+
+**Prompt 2:** acceso y roles (respuestas a `/speckit-clarify`)
+
+```
+La extensión debe tener un sitio web donde es necesario hacer login con los accesos de HubSpot y
+allí podré ver a qué cuentas tengo acceso (como somos partners podrían ser varias). Lo que lo define
+es que estas tengan la app conectada. Si no está conectada, la página donde hago login me debe decir
+que, para poder ver las cuentas, deben tener la aplicación instalada, y darme el enlace. Como la
+aplicación es contextual, si cambio a otra cuenta de HubSpot que tiene la aplicación, me mostrará lo
+de esa cuenta.
+
+La condición es ser superadmin de la cuenta, pero entonces en el sitio web debería tener la opción
+de invitar personas a la extensión.
+```
+
+Correcciones humanas: la IA había propuesto un código de instalación por cuenta, sin inicio de sesión del personal. Se cambió por inicio de sesión con el usuario de HubSpot, cuentas visibles solo si tienen la app instalada, administración reservada a los super admins de cada cuenta e invitaciones al personal desde el sitio web (FR-005 a FR-007d). En la misma sesión se aceptaron las recomendaciones de la IA sobre la calificación (100 menos 15/5/1, letras A a F), el nivel de los avisos ignorados (medio con 1 o 2 en 30 días, alto con 3 o más) y la primera auditoría automática al instalar la app.
 
 **Prompt 2:**
 
